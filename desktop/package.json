@@ -1,0 +1,17 @@
+{
+  "name": "avg-studio-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Electron shell for AVG Studio. Spawns the Python server and hosts the web UI.",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "^39.0.0",
+    "typescript": "~5.9.0"
+  }
+}

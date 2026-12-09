@@ -1,18 +1,6 @@
 import { useState } from "react";
 import { saveSettings, scanFolder, type SettingsDoc } from "./api";
-
-/**
- * pywebview's bridge from JS back into the Python process (see
- * `avg/shell.py`'s `_Api` and `js_api=` on `webview.create_window`). Only
- * present when this page is running inside the real desktop window - the
- * dev server (`tools/_dev_serve.py`) and a plain browser tab have no
- * `window.pywebview`, so every call site below treats it as optional.
- */
-declare global {
-  interface Window {
-    pywebview?: { api?: { browse_folder?: () => Promise<string | null> } };
-  }
-}
+import { folderPicker } from "./desktop";
 
 type Step = "welcome" | "library" | "ready";
 
@@ -43,10 +31,10 @@ export default function Welcome({
   const [starting, setStarting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const canBrowse = typeof window !== "undefined" && !!window.pywebview?.api?.browse_folder;
+  const canBrowse = folderPicker() !== null;
 
   async function handleBrowse() {
-    const browse = window.pywebview?.api?.browse_folder;
+    const browse = folderPicker();
     if (!browse) return;
     setErrorMsg(null);
     setBrowsing(true);
