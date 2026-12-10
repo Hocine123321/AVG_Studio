@@ -59,6 +59,21 @@ jobs:
       - name: Build installers
         run: python tools/build_desktop.py
 
+      - name: Install Xvfb (virtual display for the app smoke test)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      # Tests the BUILT artifacts: a frozen server and a packaged app fail in
+      # ways the source tree never does. Windows is non-blocking for now, like
+      # its unit tests - flip both together once it is green.
+      - name: Smoke test - frozen server
+        continue-on-error: ${{ runner.os == 'Windows' }}
+        run: python tools/smoke_desktop.py server
+
+      - name: Smoke test - packaged app
+        continue-on-error: ${{ runner.os == 'Windows' }}
+        run: python tools/smoke_desktop.py app
+
       - uses: actions/upload-artifact@v4
         with:
           name: installers-${{ runner.os }}

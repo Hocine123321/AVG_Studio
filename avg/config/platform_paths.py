@@ -65,8 +65,7 @@ def documents_root() -> Path:
     """User-owned, backup-friendly document root - `UserAssets` lives here."""
     if (override := _env_dir("XDG_DOCUMENTS_DIR")) is not None:
         return override
-    if sys.platform == "win32":
-        return (_env_dir("USERPROFILE") or Path.home()) / "Documents"
+    # `Path.home()` is `%USERPROFILE%` on Windows already, so no per-OS branch.
     return Path.home() / "Documents"
 
 
@@ -75,8 +74,6 @@ def videos_root() -> Path:
     stored an explicit choice - see `avg.shell.resolve_output_root`."""
     if (override := _env_dir("XDG_VIDEOS_DIR")) is not None:
         return override
-    if sys.platform == "win32":
-        return (_env_dir("USERPROFILE") or Path.home()) / "Videos"
     if sys.platform == "darwin":
         return Path.home() / "Movies"
     return Path.home() / "Videos"

@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Smoke-test the BUILT artifacts - what unit tests cannot see.
+
+A frozen Python server and a packaged Electron app fail in ways the source
+tree never does (a module PyInstaller missed, a path that only exists
+unpackaged). This runs after `tools/build_desktop.py`, on the OS that built:
+
+    python tools/smoke_desktop.py server   # dist/avg-server: handshake, API, health, clean exit
+    python tools/smoke_desktop.py app      # release/*-unpacked: window loads our server, no orphan after a hard kill
+
+Config/library paths are redirected to a temp dir (`XDG_*` win on every OS -
+see avg/config/platform_paths.py), so nothing touches the real profile.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WIN = sys.platform == "win32"
+EXE = ".exe" if WIN else ""
+DEBUG_PORT = 9333
+
+
+def isolated_env() -> dict[str, str]:
+    tmp = Path(tempfile.mkdtemp(prefix="avg-smoke-"))
+    env = dict(os.environ)
+    env.update({
+        "XDG_CONFIG_HOME": str(tmp / "cfg"), "XDG_CACHE_HOME": str(tmp / "cache"),
+        "XDG_DOCUMENTS_DIR": str(tmp / "docs"), "XDG_VIDEOS_DIR": str(tmp / "vid"),
+        "AVG_OUTPUT_ROOT": str(tmp / "out"),
+    })
+    return env
+
+
+def get(url: str, headers: dict[str, str] | None = None, timeout: float = 10):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout)
+
+
+def fail(msg: str) -> "None":
+    print(f"SMOKE FAIL: {msg}", flush=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        # Annotations are readable through the REST API; step logs are not.
+        flat = msg.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+        print(f"::error title=smoke test::{flat}", flush=True)
+    raise SystemExit(1)
+
+
+def _server_pids() -> list[int]:
+    """Processes whose *executable* is the packaged avg-server.
+
+    Deliberately not `pgrep -f`: that matches command-line text, so it also
+    matches any shell or test runner whose own command line mentions the path.
+    """
+    pids: list[int] = []
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            try:
+                if os.readlink(entry / "exe").endswith("resources/avg-server/avg-server"):
+                    pids.append(int(entry.name))
+            except OSError:
+                pass
+    return pids
+
+
+def server_running() -> bool:
+    if WIN:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq avg-server.exe"], capture_output=True, text=True).stdout
+        return "avg-server.exe" in out
+    return bool(_server_pids())
+
+
+def kill_servers() -> None:
+    if WIN:
+        subprocess.run(["taskkill", "/F", "/IM", "avg-server.exe"], capture_output=True)
+    else:
+        for pid in _server_pids():
+            os.kill(pid, 9)
+
+
+def smoke_server() -> None:
+    binary = ROOT / "dist" / "avg-server" / f"avg-server{EXE}"
+    if not binary.is_file():
+        fail(f"{binary} not found - run tools/build_desktop.py first")
+    t0 = time.time()
+    p = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, env=isolated_env())
+    try:
+        line = p.stdout.readline().strip()  # type: ignore[union-attr]
+        if not line.startswith("AVG_READY "):
+            fail(f"no handshake; got {line!r}; stderr: {p.stderr.read()[-800:]}")  # type: ignore[union-attr]
+        info = json.loads(line.split(" ", 1)[1])
+        print(f"ready in {time.time() - t0:.1f}s on port {info['port']}")
+        base = f"http://127.0.0.1:{info['port']}"
+        auth = {"X-AVG-Token": info["token"]}
+        if get(f"{base}/api/settings/schema", auth).status != 200:
+            fail("authenticated API call failed")
+        if b"<div id=\"root\"" not in get(f"{base}/").read():
+            fail("web UI index not served (web/dist missing from the bundle?)")
+        bad = [c for c in json.load(get(f"{base}/api/health", auth))["components"] if c["required"] and not c["ok"]]
+        if bad:
+            fail("required health components failing: " + "; ".join(f"{c['name']}: {c['detail']}" for c in bad))
+        p.stdin.close()  # type: ignore[union-attr]
+        if p.wait(timeout=20) != 0:
+            fail(f"server exited {p.returncode} after stdin closed")
+        print("server OK: handshake, auth, UI, health, clean exit")
+    finally:
+        if p.poll() is None:
+            p.kill()
+
+
+def unpacked_app() -> list[str]:
+    if WIN:
+        exe = ROOT / "release" / "win-unpacked" / "AVG Studio.exe"
+        cmd = [str(exe)]
+    else:
+        exe = ROOT / "release" / "linux-unpacked" / "avg-studio"
+        cmd = [str(exe), "--no-sandbox", "--disable-gpu"]
+    if not exe.is_file():
+        fail(f"{exe} not found - run tools/build_desktop.py first")
+    return [*cmd, f"--remote-debugging-port={DEBUG_PORT}"]
+
+
+def _wait_for_window(p: subprocess.Popen) -> str:
+    deadline, url = time.time() + 90, ""
+    while time.time() < deadline and p.poll() is None:
+        try:
+            pages = [t for t in json.load(get(f"http://127.0.0.1:{DEBUG_PORT}/json", timeout=2)) if t["type"] == "page"]
+            url = pages[0]["url"] if pages else ""
+        except OSError:
+            url = ""
+        if url.startswith("http://127.0.0.1:") and "token=" in url:
+            return url
+        time.sleep(1)
+    fail(f"window never reached the app (last page url: {url!r}, app exited: {p.poll()})")
+    return ""
+
+
+def _hard_kill(p: subprocess.Popen) -> None:
+    # A HARD kill, not a polite quit: the contract is that the server follows
+    # its parent even when the parent dies without any cleanup.
+    if p.poll() is None:
+        if WIN:
+            # No /T: that would take the child down too and hide a leak.
+            subprocess.run(["taskkill", "/F", "/PID", str(p.pid)], capture_output=True)
+        else:
+            p.kill()
+
+
+def smoke_app() -> None:
+    env = isolated_env()
+    xvfb = None
+    if not WIN and not os.environ.get("DISPLAY"):
+        # Our own virtual display rather than `xvfb-run`: the process we kill
+        # must be Electron itself, not a wrapper standing in front of it.
+        if not shutil.which("Xvfb"):
+            fail("no DISPLAY and no Xvfb")
+        xvfb = subprocess.Popen(["Xvfb", ":97", "-screen", "0", "1280x800x24"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        env["DISPLAY"] = ":97"
+        time.sleep(2)
+    p = subprocess.Popen(unpacked_app(), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        url = _wait_for_window(p)
+        print("window loaded the bundled server:", url.split("?")[0])
+        if not server_running():
+            fail("page loaded but no avg-server process found")
+        _hard_kill(p)
+        for _ in range(20):
+            if not server_running():
+                break
+            time.sleep(1)
+        else:
+            fail("avg-server was orphaned after the app was killed")
+        print("app OK: window loads, server cleans up after a hard kill")
+    finally:
+        _hard_kill(p)
+        kill_servers()  # never leave a stray server behind, pass or fail
+        if xvfb is not None:
+            xvfb.kill()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("server", "app"):
+        raise SystemExit(__doc__)
+    {"server": smoke_server, "app": smoke_app}[sys.argv[1]]()

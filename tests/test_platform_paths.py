@@ -25,11 +25,11 @@ def test_windows_uses_the_same_folders_as_the_old_windows_build(
     clean_env.setattr(pp.sys, "platform", "win32")
     clean_env.setenv("APPDATA", str(tmp_path / "Roaming"))
     clean_env.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
-    clean_env.setenv("USERPROFILE", str(tmp_path / "me"))
     assert pp.config_root() == tmp_path / "Roaming"
     assert pp.cache_root() == tmp_path / "Local"
-    assert pp.documents_root() == tmp_path / "me" / "Documents"
-    assert pp.videos_root() == tmp_path / "me" / "Videos"
+    # Path.home() is %USERPROFILE% on Windows; the fixture stands in for it.
+    assert pp.documents_root() == tmp_path / "Documents"
+    assert pp.videos_root() == tmp_path / "Videos"
 
 
 def test_windows_falls_back_when_env_vars_are_missing(
