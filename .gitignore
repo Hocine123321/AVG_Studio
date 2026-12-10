@@ -52,3 +52,6 @@ vendor/ffmpeg/
 build-dir/
 flatpak-dist/
 .flatpak-builder/
+
+# Electron installers (tools/build_desktop.py)
+release/

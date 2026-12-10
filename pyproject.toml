@@ -59,6 +59,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "mypy"]
+# What tools/build_desktop.py needs on top of the runtime deps: PyInstaller
+# freezes avg/server.py into the binary the Electron app spawns.
+build = ["pyinstaller"]
 # `audioop-lts`: pydub 0.25.1 still does `import audioop`, which PEP 594
 # removed from the stdlib in Python 3.13. Without this the Voice phase
 # (silence removal, narration assembly) dies at import time on 3.13+.

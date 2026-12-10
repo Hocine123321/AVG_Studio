@@ -1,25 +1,26 @@
-"""Reproduce `vendor/ffmpeg/` - the ffmpeg build the Flatpak ships.
+"""Reproduce `vendor/ffmpeg/` - the ffmpeg build every packaged AVG Studio ships.
 
-`vendor/` is gitignored (packaging a build that size has no business in
-git), so this script is how anyone else - a teammate, CI, this machine
-after a clean checkout - gets it back before running `tools/build.py`.
+`vendor/` is gitignored (a build that size has no business in git), so this
+script is how a teammate, CI, or this machine after a clean checkout gets it
+back before running `tools/build_desktop.py`.
 
-Pulls BtbN's (github.com/BtbN/FFmpeg-Builds) `linux64-gpl` release: a
-fully static build where `ffmpeg`/`ffprobe` are single self-contained
-binaries with no `.so` files to hunt down or ship alongside them. Chosen
-over the "lgpl" variant for parity with what BtbN documents as their most
-complete/tested Linux build; this app's ffmpeg usage (encode/decode
-common containers and codecs, burn subtitles) needs nothing GPL-only
-licensing would otherwise block, so the distinction has no practical
-effect here beyond which asset is more reliably static.
+Pulls the matching **static** GPL build from BtbN's FFmpeg-Builds
+(github.com/BtbN/FFmpeg-Builds) for the platform it runs on:
 
-`ffplay` is deliberately dropped - it is not used anywhere in this app
-and there is no reason to ship a 100+ MB build's third executable.
+| platform        | asset                                          | contents |
+|-----------------|------------------------------------------------|----------|
+| Linux x86-64    | `ffmpeg-master-latest-linux64-gpl.tar.xz`      | `ffmpeg`, `ffprobe` |
+| Linux arm64     | `ffmpeg-master-latest-linuxarm64-gpl.tar.xz`   | `ffmpeg`, `ffprobe` |
+| Windows x86-64  | `ffmpeg-master-latest-win64-gpl.zip`           | `ffmpeg.exe`, `ffprobe.exe` |
 
-The Windows build (`main`/`development`) fetches a different asset
-(`win64-lgpl-shared.zip`, shared not static, plus every DLL next to the
-two executables) with its own copy of this script - see
-`docs/linux-port/WINDOWS_VS_LINUX.md`.
+Static means each executable is self-contained: no `.so`/DLL files to hunt
+down or ship beside it. (The pre-Electron Windows build used the *shared*
+LGPL variant plus every DLL; static is simpler and this app's ffmpeg use -
+encode/decode common containers and codecs, burn subtitles - needs nothing
+the GPL build lacks.) `ffplay` is dropped: nothing here uses it.
+
+macOS is not published by BtbN; on macOS, install ffmpeg yourself and this
+script says so rather than guessing.
 
 Usage:
     python tools/fetch_ffmpeg.py [--dest vendor/ffmpeg] [--keep-archive]
@@ -35,10 +36,30 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-_ASSET_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz"
+import platform
+import zipfile
 
-_REQUIRED_EXES = ("ffmpeg", "ffprobe")
-_EXCLUDED_EXES = ("ffplay",)
+_BASE_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
+
+
+def _asset_name() -> str:
+    machine = platform.machine().lower()
+    arm = machine in ("aarch64", "arm64")
+    if sys.platform == "win32":
+        if arm:
+            raise SystemExit("No static Windows-on-ARM ffmpeg build is published; supply one by hand.")
+        return "ffmpeg-master-latest-win64-gpl.zip"
+    if sys.platform.startswith("linux"):
+        return f"ffmpeg-master-latest-{'linuxarm64' if arm else 'linux64'}-gpl.tar.xz"
+    raise SystemExit(
+        f"No ffmpeg build is published for {sys.platform!r}. Install ffmpeg yourself and "
+        "copy ffmpeg/ffprobe into vendor/ffmpeg/."
+    )
+
+
+_EXE = ".exe" if sys.platform == "win32" else ""
+_REQUIRED_EXES = (f"ffmpeg{_EXE}", f"ffprobe{_EXE}")
+_EXCLUDED_EXES = (f"ffplay{_EXE}",)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DEST = REPO_ROOT / "vendor" / "ffmpeg"
@@ -83,11 +104,33 @@ def _extract_tar_bin(archive_path: Path, dest_dir: Path) -> list[str]:
     return written
 
 
+def _extract_zip_bin(archive_path: Path, dest_dir: Path) -> list[str]:
+    """Same job as `_extract_tar_bin`, for the Windows `.zip`."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    with zipfile.ZipFile(archive_path) as zf:
+        members = [i for i in zf.infolist() if not i.is_dir() and "/bin/" in i.filename]
+        if not members:
+            raise RuntimeError(
+                "no 'bin/' folder found inside the release zip - the archive layout may have changed"
+            )
+        for info in members:
+            name = Path(info.filename).name
+            if name in _EXCLUDED_EXES:
+                continue
+            with zf.open(info) as src, open(dest_dir / name, "wb") as out:
+                shutil.copyfileobj(src, out)
+            written.append(name)
+    return written
+
+
 def fetch_ffmpeg(dest: Path = DEFAULT_DEST, keep_archive: bool = False) -> Path:
     with tempfile.TemporaryDirectory(prefix="avg-fetch-ffmpeg-") as tmp:
-        tmp_archive = Path(tmp) / "ffmpeg-master-latest-linux64-gpl.tar.xz"
-        _download(_ASSET_URL, tmp_archive)
-        written = _extract_tar_bin(tmp_archive, dest)
+        asset = _asset_name()
+        tmp_archive = Path(tmp) / asset
+        _download(_BASE_URL + asset, tmp_archive)
+        extract = _extract_zip_bin if asset.endswith(".zip") else _extract_tar_bin
+        written = extract(tmp_archive, dest)
         if keep_archive:
             kept = dest.parent / tmp_archive.name
             shutil.copy2(tmp_archive, kept)

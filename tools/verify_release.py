@@ -57,10 +57,6 @@ _EXEMPT_ROWS = {
     # Describes the operator's ACCOUNTS, not the build: a release machine with
     # no provider keys configured still builds a perfectly good release.
     "Provider keys": "an account property of this machine, not of the build",
-    # The `gui` extra (pywebview + PySide6, ~300 MB) is kept out of dev venvs
-    # on purpose (see pyproject.toml) and is installed by the Flatpak manifest
-    # itself, so this venv's copy says nothing about the shipped package.
-    "pywebview": "lives in the `gui` extra, installed by the package build rather than the dev venv",
 }
 
 

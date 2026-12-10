@@ -93,12 +93,13 @@ _CACHE = _Cache()
 # which is the question a user opens this screen with.
 #
 # Import names differ from distribution names often enough to be worth
-# spelling out: PIL/Pillow, webview/pywebview, edge_tts/edge-tts.
+# spelling out: PIL/Pillow, edge_tts/edge-tts.
 _PACKAGES: tuple[tuple[str, str, str, bool], ...] = (
-    # The app itself. Without any of these there is no window and no API.
+    # The app itself. Without any of these there is no API for the window to talk to.
+    # (No window-toolkit row: the window is Electron's, which ships inside the
+    # installer and cannot be missing from a running app.)
     ("FastAPI", "fastapi", "fastapi", True),
     ("uvicorn", "uvicorn", "uvicorn", True),
-    ("pywebview", "webview", "pywebview", True),
     ("pydantic", "pydantic", "pydantic", True),
     ("httpx", "httpx", "httpx", True),
     # Rendering.

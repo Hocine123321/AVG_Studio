@@ -125,7 +125,6 @@ def test_every_runtime_dependency_is_checked():
         "NumPy",
         "FastAPI",
         "uvicorn",
-        "pywebview",
         "httpx",
         "pydantic",
         "edge-tts",
@@ -139,7 +138,6 @@ def test_essential_and_optional_are_distinguished():
     # Without these there is no app and no render.
     assert by_name["FFmpeg"].required is True
     assert by_name["FastAPI"].required is True
-    assert by_name["pywebview"].required is True
     # Voice has a second provider, so Edge TTS is degradable.
     assert by_name["edge-tts"].required is False
 

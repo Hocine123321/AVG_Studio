@@ -128,7 +128,7 @@ def test_failing_rows_reports_required_red_rows_only():
     assert verify.failing_rows(stages) == ["deep/A: broken"]
 
 
-@pytest.mark.parametrize("name", ["Provider keys", "pywebview"])
+@pytest.mark.parametrize("name", ["Provider keys"])
 def test_exempt_rows_never_gate_a_release(name):
     stages = [_stage("x", {"name": name, "ok": False, "required": True, "detail": "red"})]
     assert verify.failing_rows(stages) == []

@@ -12,6 +12,13 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "electron": "^39.0.0",
+    "electron-builder": "^26.18.0",
     "typescript": "~5.9.0"
-  }
+  },
+  "homepage": "https://github.com/Hocine123321/AVG_Studio",
+  "author": {
+    "name": "Hocine",
+    "email": "noreply@users.noreply.github.com"
+  },
+  "desktopName": "avg-studio.desktop"
 }

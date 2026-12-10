@@ -49,8 +49,9 @@ from pathlib import Path
 # or the bundled folder is somehow missing): PATH is left untouched and bare
 # lookups keep working exactly as they do today.
 
-_FFMPEG_EXE_NAME = "ffmpeg"
-_FFPROBE_EXE_NAME = "ffprobe"
+_EXE_SUFFIX = ".exe" if os.name == "nt" else ""
+_FFMPEG_EXE_NAME = "ffmpeg" + _EXE_SUFFIX
+_FFPROBE_EXE_NAME = "ffprobe" + _EXE_SUFFIX
 
 
 @lru_cache(maxsize=1)

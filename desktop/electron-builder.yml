@@ -1,0 +1,66 @@
+# electron-builder config - one file, every platform's installer.
+# Run via `python tools/build_desktop.py` (it builds the web UI and the frozen
+# Python server first; this file only packages what they produced).
+appId: io.github.Hocine123321.AVGStudio
+productName: AVG Studio
+copyright: Copyright (c) AVG Studio
+directories:
+  output: ../release
+files:
+  - dist/**/*
+  - package.json
+asar: true
+
+# The frozen Python server (tools/avg_server.spec -> dist/avg-server/). It
+# stays OUTSIDE app.asar - it is an executable tree, and asar cannot run
+# binaries. desktop/src/main.ts looks for it at <resources>/avg-server/.
+extraResources:
+  - from: ../dist/avg-server
+    to: avg-server
+
+linux:
+  executableName: avg-studio
+  syncDesktopName: true
+  icon: ../assets/icon.png
+  category: AudioVideo
+  synopsis: Turn a topic into a short-form or long-form video with AI
+  target:
+    - AppImage
+    - deb
+  desktop:
+    entry:
+      Name: AVG Studio
+      Comment: Turn a topic into a short-form or long-form video with AI
+      Categories: AudioVideo;Video;
+      StartupWMClass: AVG Studio
+
+deb:
+  artifactName: avg-studio_${version}_${arch}.deb
+  packageName: avg-studio
+  maintainer: Hocine <noreply@users.noreply.github.com>
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+
+appImage:
+  artifactName: AVG-Studio-${version}-${arch}.AppImage
+
+win:
+  icon: ../assets/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+  artifactName: AVG-Studio-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false   # projects and settings are the user's, not ours
