@@ -100,11 +100,26 @@ def smoke_server() -> None:
         print(f"ready in {time.time() - t0:.1f}s on port {info['port']}")
         base = f"http://127.0.0.1:{info['port']}"
         auth = {"X-AVG-Token": info["token"]}
-        if get(f"{base}/api/settings/schema", auth).status != 200:
+        def timed(label: str, url: str, headers: dict[str, str] | None = None, timeout: float = 20):
+            t = time.time()
+            try:
+                resp = get(url, headers, timeout=timeout)
+                body = resp.read()
+            except OSError as exc:
+                fail(f"{label}: {exc} after {time.time() - t:.1f}s (limit {timeout:.0f}s)")
+            print(f"  {label}: {time.time() - t:.1f}s")
+            return resp, body
+
+        resp, _ = timed("settings schema", f"{base}/api/settings/schema", auth)
+        if resp.status != 200:
             fail("authenticated API call failed")
-        if b"<div id=\"root\"" not in get(f"{base}/").read():
+        _, index = timed("web UI index", f"{base}/")
+        if b"<div id=\"root\"" not in index:
             fail("web UI index not served (web/dist missing from the bundle?)")
-        bad = [c for c in json.load(get(f"{base}/api/health", auth))["components"] if c["required"] and not c["ok"]]
+        # Health runs ffmpeg and imports every component: legitimately slower
+        # on a cold machine (antivirus scans the 180 MB ffmpeg on first run).
+        _, health = timed("health check", f"{base}/api/health", auth, timeout=120)
+        bad = [c for c in json.loads(health)["components"] if c["required"] and not c["ok"]]
         if bad:
             fail("required health components failing: " + "; ".join(f"{c['name']}: {c['detail']}" for c in bad))
         p.stdin.close()  # type: ignore[union-attr]
