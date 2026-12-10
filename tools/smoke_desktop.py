@@ -187,7 +187,23 @@ def smoke_app() -> None:
             xvfb.kill()
 
 
+def _annotate(level: str, mode: str, msg: str) -> None:
+    if os.environ.get("GITHUB_ACTIONS"):
+        flat = msg.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+        print(f"::{level} title=smoke {mode}::{flat}", flush=True)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in ("server", "app"):
         raise SystemExit(__doc__)
-    {"server": smoke_server, "app": smoke_app}[sys.argv[1]]()
+    mode = sys.argv[1]
+    try:
+        {"server": smoke_server, "app": smoke_app}[mode]()
+    except SystemExit:
+        raise  # fail() already reported
+    except BaseException:  # noqa: BLE001 - a crash must be as visible as a failed check
+        import traceback
+
+        _annotate("error", mode, "crashed:\n" + traceback.format_exc()[-1500:])
+        raise
+    _annotate("notice", mode, "passed")
