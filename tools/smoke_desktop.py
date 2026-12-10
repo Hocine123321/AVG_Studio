@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WIN = sys.platform == "win32"
 EXE = ".exe" if WIN else ""
 DEBUG_PORT = 9333
+TIMINGS: list[str] = []  # surfaced in the CI annotation: a log of a passing run is not readable
 
 
 def isolated_env() -> dict[str, str]:
@@ -97,6 +98,7 @@ def smoke_server() -> None:
         if not line.startswith("AVG_READY "):
             fail(f"no handshake; got {line!r}; stderr: {p.stderr.read()[-800:]}")  # type: ignore[union-attr]
         info = json.loads(line.split(" ", 1)[1])
+        TIMINGS.append(f"ready: {time.time() - t0:.1f}s")
         print(f"ready in {time.time() - t0:.1f}s on port {info['port']}")
         base = f"http://127.0.0.1:{info['port']}"
         auth = {"X-AVG-Token": info["token"]}
@@ -107,7 +109,8 @@ def smoke_server() -> None:
                 body = resp.read()
             except OSError as exc:
                 fail(f"{label}: {exc} after {time.time() - t:.1f}s (limit {timeout:.0f}s)")
-            print(f"  {label}: {time.time() - t:.1f}s")
+            TIMINGS.append(f"{label}: {time.time() - t:.1f}s")
+            print(f"  {TIMINGS[-1]}")
             return resp, body
 
         resp, _ = timed("settings schema", f"{base}/api/settings/schema", auth)
@@ -221,4 +224,4 @@ if __name__ == "__main__":
 
         _annotate("error", mode, "crashed:\n" + traceback.format_exc()[-1500:])
         raise
-    _annotate("notice", mode, "passed")
+    _annotate("notice", mode, "passed" + ("\n" + "\n".join(TIMINGS) if TIMINGS else ""))
