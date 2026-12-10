@@ -50,7 +50,11 @@ jobs:
       # reported without blocking the installer - flip this off once green.
       - name: Tests
         continue-on-error: ${{ runner.os == 'Windows' }}
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q --junitxml=pytest.xml
+
+      - name: Report test failures as an annotation
+        if: always()
+        run: python tools/ci_annotate_junit.py pytest.xml
 
       - name: Build installers
         run: python tools/build_desktop.py
