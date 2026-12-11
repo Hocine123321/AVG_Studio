@@ -92,8 +92,11 @@ def smoke_server() -> None:
     if not binary.is_file():
         fail(f"{binary} not found - run tools/build_desktop.py first")
     t0 = time.time()
+    # If anything hangs, the server dumps every thread's stack to stderr (which
+    # we report) well before the per-call timeouts below give up.
+    env = {**isolated_env(), "AVG_FAULTHANDLER_SECONDS": "40"}
     p = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE, text=True, env=isolated_env())
+                         stderr=subprocess.PIPE, text=True, env=env)
     try:
         line = p.stdout.readline().strip()  # type: ignore[union-attr]
         if not line.startswith("AVG_READY "):
@@ -113,7 +116,7 @@ def smoke_server() -> None:
             threading.Thread(target=_drain, args=(name, stream), daemon=True).start()
 
         def diagnostics() -> str:
-            return "\n--- server stderr (tail) ---\n" + "\n".join(tails["stderr"][-25:]) + \
+            return "\n--- server stderr (tail) ---\n" + "\n".join(tails["stderr"][-90:]) + \
                    "\n--- server stdout (tail) ---\n" + "\n".join(tails["stdout"][-10:])
 
         TIMINGS.append(f"ready: {time.time() - t0:.1f}s")

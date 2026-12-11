@@ -34,7 +34,9 @@ importing them here costs nothing and leaves one copy of the logic.
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import json
+import os
 import signal
 import sys
 import threading
@@ -76,6 +78,13 @@ def main(argv: list[str] | None = None) -> int:
         help="do not exit when stdin closes (for running by hand in a terminal)",
     )
     args = parser.parse_args(argv)
+
+    # Diagnostic knob for hangs that only reproduce on a machine nobody can
+    # attach a debugger to (CI): dump every thread's stack to stderr once.
+    # Opt-in and silent otherwise; the parent drains stderr.
+    if (hang_after := os.environ.get("AVG_FAULTHANDLER_SECONDS")):
+        with suppress(ValueError, OSError):
+            faulthandler.dump_traceback_later(float(hang_after), exit=False)
 
     server = None
     try:
