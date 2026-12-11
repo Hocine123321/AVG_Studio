@@ -23,7 +23,9 @@ the installers to a GitHub release.
 
 `main.ts` spawns `avg-server`, reads `AVG_READY {port, token}` from its stdout,
 then loads `http://127.0.0.1:<port>/?token=...`. The server exits when Electron
-closes its stdin, so it can never be orphaned. Contract: `avg/server.py`.
+closes its stdin (POSIX) or its parent process exits (Windows, via `--parent-pid`), so it can
+never be orphaned. The Windows server must never block reading a stdin pipe: that deadlocks
+numpy's DLL load. Contract: `avg/server.py`.
 
 ## Dev loop
 

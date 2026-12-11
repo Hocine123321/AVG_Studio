@@ -44,10 +44,17 @@ export class PythonServer {
   ) {}
 
   start(): Promise<ServerInfo> {
-    const { cmd, args } = command(this.repoRoot, this.resourcesPath, this.packaged);
+    const base = command(this.repoRoot, this.resourcesPath, this.packaged);
+    const cmd = base.cmd;
+    // Lifetime tie to this process, per OS (details: avg/server.py):
+    //  - POSIX: the server exits when its stdin pipe closes.
+    //  - Windows: it waits on our PID, and stdin is "ignore" - a server blocked
+    //    in a read on a stdin pipe deadlocks numpy's DLL load.
+    const win = process.platform === "win32";
+    const args = win ? [...base.args, "--parent-pid", String(process.pid)] : base.args;
     const child = spawn(cmd, args, {
       cwd: this.packaged ? undefined : this.repoRoot,
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: [win ? "ignore" : "pipe", "pipe", "pipe"],
       windowsHide: true,
     });
     this.child = child;
@@ -96,11 +103,19 @@ export class PythonServer {
     });
   }
 
-  /** Ask politely (close stdin), then insist if it has not gone in 5s. */
+  /**
+   * POSIX: ask politely (close stdin), then insist after 5s.
+   * Windows: there is no stdin to close, so terminate directly. The server
+   * holds no state that is not already on disk.
+   */
   stop(): void {
     const child = this.child;
     this.child = null;
     if (!child || child.exitCode !== null) return;
+    if (process.platform === "win32") {
+      child.kill();
+      return;
+    }
     child.stdin?.end();
     const force = setTimeout(() => child.kill(), 5000);
     child.once("exit", () => clearTimeout(force));

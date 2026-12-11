@@ -95,8 +95,11 @@ def smoke_server() -> None:
     # If anything hangs, the server dumps every thread's stack to stderr (which
     # we report) well before the per-call timeouts below give up.
     env = {**isolated_env(), "AVG_FAULTHANDLER_SECONDS": "90"}
-    p = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE, text=True, env=env)
+    # Same launch contract as desktop/src/server.ts: POSIX gets a stdin pipe,
+    # Windows gets stdin ignored plus --parent-pid (never a blocking stdin pipe).
+    argv = [str(binary), "--parent-pid", str(os.getpid())] if WIN else [str(binary)]
+    p = subprocess.Popen(argv, stdin=subprocess.DEVNULL if WIN else subprocess.PIPE,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
     try:
         line = p.stdout.readline().strip()  # type: ignore[union-attr]
         if not line.startswith("AVG_READY "):
@@ -151,9 +154,13 @@ def smoke_server() -> None:
         bad = [c for c in json.loads(health)["components"] if c["required"] and not c["ok"]]
         if bad:
             fail("required health components failing: " + "; ".join(f"{c['name']}: {c['detail']}" for c in bad))
-        p.stdin.close()  # type: ignore[union-attr]
-        if p.wait(timeout=20) != 0:
-            fail(f"server exited {p.returncode} after stdin closed")
+        if WIN:
+            p.terminate()  # no stdin to close; the app test covers the parent-pid watcher
+            p.wait(timeout=20)
+        else:
+            p.stdin.close()  # type: ignore[union-attr]
+            if p.wait(timeout=20) != 0:
+                fail(f"server exited {p.returncode} after stdin closed")
         print("server OK: handshake, auth, UI, health, clean exit")
     finally:
         if p.poll() is None:

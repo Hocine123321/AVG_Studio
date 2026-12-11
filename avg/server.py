@@ -17,11 +17,19 @@ Contract with the parent process (``desktop/src/main.ts``):
       AVG_READY {"port": 51234, "token": "..."}
 
   Anything else on stdout is not part of the contract. The parent ignores it.
-- **Lifetime is tied to the parent.** When stdin reaches EOF - the parent
-  exited, crashed, or was killed - the server shuts down. This is the
-  cross-platform way to avoid orphaned servers; signals do not exist on
-  Windows in the way ``SIGTERM`` does on POSIX. ``SIGTERM``/``SIGINT`` also
-  shut down cleanly.
+- **Lifetime is tied to the parent**, so a crashed or killed shell can never
+  leave an orphaned server behind:
+
+  - POSIX: when stdin reaches EOF (the parent's end of the pipe closed).
+  - Windows: when the process named by ``--parent-pid`` exits. The parent
+    passes ``stdin: "ignore"`` there. **The server must never sit in a
+    blocking read on a stdin pipe on Windows**: a native library loading in
+    another thread (numpy's DLL, found the hard way by the CI smoke test)
+    probes the standard handles during initialization and blocks forever
+    behind a pending synchronous read on that same pipe - the whole app, and
+    any render child that inherited the handle, hangs on ``import numpy``.
+
+  ``SIGTERM``/``SIGINT`` also shut down cleanly where they exist.
 - Fatal startup errors print ``AVG_ERROR {"message": "..."}`` and exit 1, so
   the parent can show them instead of a blank window.
 
@@ -67,10 +75,35 @@ def _watch_stdin(on_eof: threading.Event) -> None:
     on_eof.set()
 
 
+def _watch_parent_process(pid: int, on_exit: threading.Event) -> None:
+    """Windows: set `on_exit` when process `pid` ends. Touches no std handle."""
+    import ctypes  # noqa: PLC0415
+    from ctypes import wintypes  # noqa: PLC0415
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    synchronize, infinite = 0x00100000, 0xFFFFFFFF
+    handle = kernel32.OpenProcess(synchronize, False, pid)
+    if handle:
+        kernel32.WaitForSingleObject(handle, infinite)
+    # No handle means the parent is already gone (or never existed): either
+    # way there is nobody to serve.
+    on_exit.set()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="avg-server", description=__doc__)
     parser.add_argument(
         "--port", type=int, default=0, help="TCP port; 0 (default) picks a free one"
+    )
+    parser.add_argument(
+        "--parent-pid",
+        type=int,
+        default=0,
+        help="(Windows) exit when this process exits; see the module docstring",
     )
     parser.add_argument(
         "--no-parent-watch",
@@ -139,9 +172,21 @@ def main(argv: list[str] | None = None) -> int:
         with suppress(ValueError, OSError):  # not main thread / unsupported
             signal.signal(sig, lambda *_: stop.set())
     if not args.no_parent_watch:
-        threading.Thread(
-            target=_watch_stdin, args=(stop,), daemon=True, name="avg-parent-watch"
-        ).start()
+        if sys.platform == "win32" and args.parent_pid:
+            watcher = threading.Thread(
+                target=_watch_parent_process,
+                args=(args.parent_pid, stop),
+                daemon=True,
+                name="avg-parent-watch",
+            )
+        elif sys.platform != "win32":
+            watcher = threading.Thread(
+                target=_watch_stdin, args=(stop,), daemon=True, name="avg-parent-watch"
+            )
+        else:
+            watcher = None  # Windows without --parent-pid: run until signalled
+        if watcher is not None:
+            watcher.start()
 
     stop.wait()
     server.should_exit = True
