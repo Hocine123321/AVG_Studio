@@ -110,13 +110,18 @@ def smoke_server() -> None:
         def _drain(name: str, stream) -> None:
             for text in stream:
                 tails[name].append(text.rstrip())
-                del tails[name][:-40]
+                del tails[name][:-400]
 
         for name, stream in (("stdout", p.stdout), ("stderr", p.stderr)):
             threading.Thread(target=_drain, args=(name, stream), daemon=True).start()
 
         def diagnostics() -> str:
-            return "\n--- server stderr (tail) ---\n" + "\n".join(tails["stderr"][-90:]) + \
+            # A faulthandler dump is long, and its interesting part - the
+            # frames at the top of the stuck thread - comes first. Show the
+            # head of the dump, not the tail.
+            err = tails["stderr"]
+            start = next((i for i, ln in enumerate(err) if ln.startswith("Timeout")), 0)
+            return "\n--- server stderr (from first stack dump) ---\n" + "\n".join(err[start:start + 70]) + \
                    "\n--- server stdout (tail) ---\n" + "\n".join(tails["stdout"][-10:])
 
         TIMINGS.append(f"ready: {time.time() - t0:.1f}s")
