@@ -20,7 +20,7 @@ import pytest
 from avg.server import READY_PREFIX
 
 
-def _spawn(tmp_path: Path) -> subprocess.Popen[str]:
+def _spawn(tmp_path: Path, extra_args: list[str] | None = None) -> subprocess.Popen[str]:
     env = {
         **os.environ,
         "XDG_CONFIG_HOME": str(tmp_path / "cfg"),
@@ -29,9 +29,11 @@ def _spawn(tmp_path: Path) -> subprocess.Popen[str]:
         "XDG_VIDEOS_DIR": str(tmp_path / "vid"),
         "AVG_OUTPUT_ROOT": str(tmp_path / "out"),
     }
+    windows = sys.platform == "win32"
     return subprocess.Popen(
-        [sys.executable, "-m", "avg.server"],
-        stdin=subprocess.PIPE,
+        [sys.executable, "-m", "avg.server", *(extra_args or [])],
+        # Windows never gets a stdin pipe (see avg/server.py): it watches --parent-pid.
+        stdin=subprocess.DEVNULL if windows else subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -39,10 +41,14 @@ def _spawn(tmp_path: Path) -> subprocess.Popen[str]:
     )
 
 
-def test_handshake_serves_authenticated_and_exits_on_stdin_eof(tmp_path: Path) -> None:
-    proc = _spawn(tmp_path)
+def test_handshake_serves_authenticated_and_exits_when_parent_goes_away(tmp_path: Path) -> None:
+    # The "parent" is a stand-in process we control. POSIX ties the server's
+    # lifetime to its stdin pipe, Windows to --parent-pid; either way, the
+    # parent going away must take the server with it.
+    stand_in = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    proc = _spawn(tmp_path, ["--parent-pid", str(stand_in.pid)] if sys.platform == "win32" else None)
     try:
-        assert proc.stdout is not None and proc.stdin is not None
+        assert proc.stdout is not None
         line = proc.stdout.readline().strip()
         assert line.startswith(READY_PREFIX + " "), line
         info = json.loads(line[len(READY_PREFIX) + 1 :])
@@ -58,10 +64,15 @@ def test_handshake_serves_authenticated_and_exits_on_stdin_eof(tmp_path: Path) -
             urllib.request.urlopen(bad, timeout=5)
         assert err.value.code in (401, 403)
 
-        # The parent going away must take the server with it.
-        proc.stdin.close()
+        if sys.platform == "win32":
+            stand_in.kill()
+        else:
+            assert proc.stdin is not None
+            proc.stdin.close()
         assert proc.wait(timeout=15) == 0
     finally:
+        stand_in.kill()
+        stand_in.wait()
         if proc.poll() is None:
             proc.kill()
             proc.wait()
