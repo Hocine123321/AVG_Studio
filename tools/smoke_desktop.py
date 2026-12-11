@@ -94,7 +94,7 @@ def smoke_server() -> None:
     t0 = time.time()
     # If anything hangs, the server dumps every thread's stack to stderr (which
     # we report) well before the per-call timeouts below give up.
-    env = {**isolated_env(), "AVG_FAULTHANDLER_SECONDS": "40"}
+    env = {**isolated_env(), "AVG_FAULTHANDLER_SECONDS": "90"}
     p = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True, env=env)
     try:
@@ -147,7 +147,7 @@ def smoke_server() -> None:
             fail("web UI index not served (web/dist missing from the bundle?)")
         # Health runs ffmpeg and imports every component: legitimately slower
         # on a cold machine (antivirus scans the 180 MB ffmpeg on first run).
-        _, health = timed("health check", f"{base}/api/health", auth, timeout=60)
+        _, health = timed("health check", f"{base}/api/health", auth, timeout=240)
         bad = [c for c in json.loads(health)["components"] if c["required"] and not c["ok"]]
         if bad:
             fail("required health components failing: " + "; ".join(f"{c['name']}: {c['detail']}" for c in bad))

@@ -237,7 +237,11 @@ async def get_health(refresh: bool = False) -> dict:
     over at runtime - so the row explains instead of offering an action. See
     `POST /api/health/install`.
     """
-    components = health.check_all(refresh=refresh)
+    # check_all blocks: an `ffmpeg -version` subprocess and a first-time import
+    # of every dependency (numpy's native extension alone can take many seconds
+    # to load cold on Windows). Run inline in an `async def` it would freeze the
+    # event loop - and with it every other request - for the duration.
+    components = await asyncio.to_thread(health.check_all, refresh=refresh)
     return {
         "components": [
             {
@@ -1093,7 +1097,10 @@ async def get_health_report(request: Request, refresh: bool = False, deep: bool 
     `%APPDATA%`.
     """
     app_state = request.app.state
-    stages = health.report(
+    # Blocking (subprocesses, imports, and with `deep` real encodes): keep it
+    # off the event loop so the rest of the app stays responsive meanwhile.
+    stages = await asyncio.to_thread(
+        health.report,
         refresh=refresh,
         settings_path=app_state.settings_path,
         channels_dir=app_state.channels_dir,
