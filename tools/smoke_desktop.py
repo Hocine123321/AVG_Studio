@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -98,6 +99,23 @@ def smoke_server() -> None:
         if not line.startswith("AVG_READY "):
             fail(f"no handshake; got {line!r}; stderr: {p.stderr.read()[-800:]}")  # type: ignore[union-attr]
         info = json.loads(line.split(" ", 1)[1])
+        # Drain both pipes from here on. A child writing into a full pipe
+        # blocks forever (Windows pipes are small), which would look exactly
+        # like a hung server; Electron drains them too (desktop/src/server.ts).
+        tails: dict[str, list[str]] = {"stdout": [], "stderr": []}
+
+        def _drain(name: str, stream) -> None:
+            for text in stream:
+                tails[name].append(text.rstrip())
+                del tails[name][:-40]
+
+        for name, stream in (("stdout", p.stdout), ("stderr", p.stderr)):
+            threading.Thread(target=_drain, args=(name, stream), daemon=True).start()
+
+        def diagnostics() -> str:
+            return "\n--- server stderr (tail) ---\n" + "\n".join(tails["stderr"][-25:]) + \
+                   "\n--- server stdout (tail) ---\n" + "\n".join(tails["stdout"][-10:])
+
         TIMINGS.append(f"ready: {time.time() - t0:.1f}s")
         print(f"ready in {time.time() - t0:.1f}s on port {info['port']}")
         base = f"http://127.0.0.1:{info['port']}"
@@ -108,7 +126,7 @@ def smoke_server() -> None:
                 resp = get(url, headers, timeout=timeout)
                 body = resp.read()
             except OSError as exc:
-                fail(f"{label}: {exc} after {time.time() - t:.1f}s (limit {timeout:.0f}s)")
+                fail(f"{label}: {exc} after {time.time() - t:.1f}s (limit {timeout:.0f}s){diagnostics()}")
             TIMINGS.append(f"{label}: {time.time() - t:.1f}s")
             print(f"  {TIMINGS[-1]}")
             return resp, body
@@ -121,7 +139,7 @@ def smoke_server() -> None:
             fail("web UI index not served (web/dist missing from the bundle?)")
         # Health runs ffmpeg and imports every component: legitimately slower
         # on a cold machine (antivirus scans the 180 MB ffmpeg on first run).
-        _, health = timed("health check", f"{base}/api/health", auth, timeout=120)
+        _, health = timed("health check", f"{base}/api/health", auth, timeout=60)
         bad = [c for c in json.loads(health)["components"] if c["required"] and not c["ok"]]
         if bad:
             fail("required health components failing: " + "; ".join(f"{c['name']}: {c['detail']}" for c in bad))
