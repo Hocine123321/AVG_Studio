@@ -144,8 +144,8 @@ _SIL_START = re.compile(r"silence_start:\s*(?P<s>-?[\d.]+)")
 _SIL_END = re.compile(r"silence_end:\s*(?P<e>-?[\d.]+)\s*\|\s*silence_duration:\s*(?P<d>[\d.]+)")
 _FREEZE_START = re.compile(r"freeze_start:\s*(?P<s>[\d.]+)")
 _FREEZE_DUR = re.compile(r"freeze_duration:\s*(?P<d>[\d.]+)")
-_LUFS = re.compile(r"^\s*I:\s*(?P<v>-?[\d.]+)\s*LUFS", re.M)
-_LRA = re.compile(r"^\s*LRA:\s*(?P<v>-?[\d.]+)\s*LU", re.M)
+_LUFS = re.compile(r"^\s*I:\s*(?P<v>-?[\d.]+)\s*LUFS", re.MULTILINE)
+_LRA = re.compile(r"^\s*LRA:\s*(?P<v>-?[\d.]+)\s*LU", re.MULTILINE)
 _TRUE_PEAK = re.compile(r"Peak:\s*(?P<v>-?[\d.]+|-inf)\s*dBFS")
 
 
