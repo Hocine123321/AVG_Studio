@@ -77,8 +77,8 @@ def _watch_stdin(on_eof: threading.Event) -> None:
 
 def _watch_parent_process(pid: int, on_exit: threading.Event) -> None:
     """Windows: set `on_exit` when process `pid` ends. Touches no std handle."""
-    import ctypes  # noqa: PLC0415
-    from ctypes import wintypes  # noqa: PLC0415
+    import ctypes
+    from ctypes import wintypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
     kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
 
     server = None
     try:
-        from avg.media.environment import (  # noqa: PLC0415
+        from avg.media.environment import (
             prepend_to_path,
             suppress_console_windows,
         )
@@ -132,9 +132,9 @@ def main(argv: list[str] | None = None) -> int:
         prepend_to_path()
         suppress_console_windows()
 
-        import uvicorn  # noqa: PLC0415
+        import uvicorn
 
-        from avg.api.app import create_app  # noqa: PLC0415
+        from avg.api.app import create_app
 
         port = args.port or pick_port()
         token = make_token()
@@ -156,10 +156,17 @@ def main(argv: list[str] | None = None) -> int:
     def _warm_component_cache() -> None:
         # Best-effort, exactly as in avg.shell: never worth surfacing.
         with suppress(Exception):
-            from avg.config.settings import load_settings  # noqa: PLC0415
+            # Keys an old Windows install stored with DPAPI become Fernet. A
+            # cheap no-op everywhere else (no blob ever matches).
+            from avg.config.secrets import migrate_dpapi_entries
+
+            migrate_dpapi_entries()
+
+        with suppress(Exception):
+            from avg.config.settings import load_settings
 
             if should_check_at_startup(load_settings().values):
-                from avg.core.health import check_all  # noqa: PLC0415
+                from avg.core.health import check_all
 
                 check_all()
 

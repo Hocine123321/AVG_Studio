@@ -46,7 +46,7 @@ def get(url: str, headers: dict[str, str] | None = None, timeout: float = 10):
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout)
 
 
-def fail(msg: str) -> "None":
+def fail(msg: str) -> None:
     print(f"SMOKE FAIL: {msg}", flush=True)
     if os.environ.get("GITHUB_ACTIONS"):
         # Annotations are readable through the REST API; step logs are not.
@@ -74,14 +74,14 @@ def _server_pids() -> list[int]:
 
 def server_running() -> bool:
     if WIN:
-        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq avg-server.exe"], capture_output=True, text=True).stdout
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq avg-server.exe"], check=False, capture_output=True, text=True).stdout
         return "avg-server.exe" in out
     return bool(_server_pids())
 
 
 def kill_servers() -> None:
     if WIN:
-        subprocess.run(["taskkill", "/F", "/IM", "avg-server.exe"], capture_output=True)
+        subprocess.run(["taskkill", "/F", "/IM", "avg-server.exe"], check=False, capture_output=True)
     else:
         for pid in _server_pids():
             os.kill(pid, 9)
@@ -200,7 +200,7 @@ def _hard_kill(p: subprocess.Popen) -> None:
     if p.poll() is None:
         if WIN:
             # No /T: that would take the child down too and hide a leak.
-            subprocess.run(["taskkill", "/F", "/PID", str(p.pid)], capture_output=True)
+            subprocess.run(["taskkill", "/F", "/PID", str(p.pid)], check=False, capture_output=True)
         else:
             p.kill()
 
@@ -252,7 +252,7 @@ if __name__ == "__main__":
         {"server": smoke_server, "app": smoke_app}[mode]()
     except SystemExit:
         raise  # fail() already reported
-    except BaseException:  # noqa: BLE001 - a crash must be as visible as a failed check
+    except BaseException:
         import traceback
 
         _annotate("error", mode, "crashed:\n" + traceback.format_exc()[-1500:])

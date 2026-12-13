@@ -32,6 +32,13 @@ One responsibility: protect, unprotect, store, retrieve. No HTTP, no UI,
 no provider-specific logic, no caching, no key rotation - nothing here asks
 for those.
 
+**Upgrading from the old Windows build.** That build stored DPAPI blobs in this
+same file. `get_key` still reads them (recognised by their fixed header, see
+`avg.config._dpapi`), and `migrate_dpapi_entries` - run once at startup -
+rewrites them as Fernet so one scheme is left. A blob that cannot be opened
+(another Windows user's, a restored backup) is left untouched rather than
+destroyed, and reads as "no key set".
+
 **Not ported**: `read_legacy_secrets`, which read the old PowerShell
 app's DPAPI-encrypted `D:\AI_Video_Gen\config\secrets.json` for migration
 purposes. It had no callers anywhere in this app even on Windows (dead
@@ -52,6 +59,7 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
+from avg.config import _dpapi
 from avg.config.user_assets import user_assets_root
 
 # Where the Fernet key itself lives inside the OS keyring - not a
@@ -222,7 +230,7 @@ def get_key(provider: str, path: Path | None = None) -> str | None:
     except Exception:
         return None
 
-    plaintext = _unprotect(ciphertext)
+    plaintext = _dpapi.unprotect(ciphertext) if _dpapi.is_blob(ciphertext) else _unprotect(ciphertext)
     if plaintext is None:
         return None
 
@@ -249,3 +257,37 @@ def delete_key(provider: str, path: Path | None = None) -> None:
     if provider in store:
         del store[provider]
         _save_store(store, path)
+
+
+def migrate_dpapi_entries(path: Path | None = None) -> int:
+    """Rewrite every DPAPI-protected entry (an old Windows install's) as Fernet.
+
+    Returns how many entries were migrated. Best effort and idempotent: an
+    entry that cannot be decrypted is left exactly as it is, nothing is
+    written when nothing changed, and a keyring that cannot be reached means
+    no migration this run (the DPAPI entries keep working through `get_key`).
+    Never raises, and never puts a key in a message.
+    """
+    try:
+        store = _load_store(path)
+        migrated = 0
+        for provider, encoded in list(store.items()):
+            try:
+                blob = base64.b64decode(encoded, validate=True)
+            except Exception:
+                continue
+            if not _dpapi.is_blob(blob):
+                continue
+            plaintext = _dpapi.unprotect(blob)
+            if plaintext is None:
+                continue
+            fernet = _protect(plaintext)
+            if fernet is None:
+                return migrated  # no keyring: stop, retry next start
+            store[provider] = base64.b64encode(fernet).decode("ascii")
+            migrated += 1
+        if migrated:
+            _save_store(store, path)
+        return migrated
+    except Exception:
+        return 0
