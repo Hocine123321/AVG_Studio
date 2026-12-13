@@ -87,8 +87,15 @@ Decisions and why:
 
 - **Agent credentials**: named, revocable, long-lived, stored hashed; created in
   an "Agent access" screen. Each has **scopes** (`read`, `run`, `settings`,
-  `export`, `publish`) and **budgets** (max $/day, max concurrent jobs, max
-  renders). Default for a new agent: `read` only.
+  `export`) and **budgets**. Default for a new agent: `read` only.
+- **Budgets are measured in what is actually scarce.** The app's text/voice
+  models are free-tier only (paid models are unsupported), so there are no
+  dollars to cap; **image generation is the token-limited resource**. Per agent:
+  max image generations per day, max renders per day, max concurrent jobs,
+  max takes per project. The cap is enforced server-side where images are
+  generated, not by the agent's good behaviour. Starting defaults (tunable per
+  agent): 60 images/day (~3-4 short videos), 6 renders/day, 2 concurrent jobs,
+  8 takes/project; autonomy `supervised`.
 - **Secrets never cross the boundary.** `list_keys` returns booleans (as the API
   does today). No tool returns, accepts-for-readback, or logs a provider key.
 - **Spend control**: every costed action has an estimate first
@@ -219,12 +226,15 @@ scale, unattended. Before (and alongside) MCP:
   video's exact tool sequence on a new topic.
 - **Notifications** to Telegram/Discord/etc. for the user's bots.
 
-## 9. Open decisions
+## 9. Decisions (2026-12-13)
 
-1. **Where do the agents run?** Same machine (stdio/localhost is enough) or
-   cloud/hosted (needs the tunnel + OAuth work in phase 4 first)? Which MCP
-   transports does each of openbot / grokbot / Claude chat actually support?
-2. **Default autonomy and spend caps** for a new agent credential.
-3. **Order**: recommendation is Phase 0 and Phase 1 together - reliability is the
-   stated goal and MCP without it just automates failures.
-4. **Headless mode** soon, or window-first for now?
+1. **Agents run on the same machine for now** (grokbot, openbot): stdio shim +
+   loopback HTTP is enough. A public secure URL is planned later for the Claude
+   chat use case (phase 4: tunnel + OAuth); nothing in v1 should preclude it.
+2. **Defaults left to the implementer** - see the budgets in section 3. Models
+   are free-only; the image-generation cap is the real limiter.
+3. **Phase 0 and Phase 1 are built together.**
+4. **No headless mode.** The window-first app is the host.
+
+Still open: which MCP transports openbot and grokbot actually speak (stdio vs
+streamable HTTP) - the shim covers both, but confirm before building auth UX.

@@ -45,6 +45,19 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -e ".[dev,media,build]"
 
+      # The QA tests (tests/media/test_qa.py) build real videos with ffmpeg, and
+      # the build below needs it anyway - fetch once, up front, and cache it.
+      - name: Cache ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: vendor/ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('tools/fetch_ffmpeg.py') }}
+
+      - name: Fetch ffmpeg
+        run: python tools/fetch_ffmpeg.py
+        # (the script is a no-op download-wise only if vendor/ffmpeg is already
+        # populated by the cache step above)
+
       # Required on every OS (Windows was non-blocking while it was being
       # brought up; it has been green since the parent-watch fix).
       - name: Tests
