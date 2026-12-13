@@ -55,12 +55,21 @@ jobs:
 
       - name: Fetch ffmpeg
         run: python tools/fetch_ffmpeg.py
-        # (the script is a no-op download-wise only if vendor/ffmpeg is already
-        # populated by the cache step above)
+
+      # From source, the app and its tests look for `ffmpeg` on PATH (only a
+      # frozen build uses vendor/ffmpeg). Without this, 27 ffmpeg-dependent
+      # tests skipped silently on both OSes - see AVG_REQUIRE_FFMPEG below.
+      - name: Put ffmpeg on PATH
+        shell: bash
+        run: echo "${{ github.workspace }}/vendor/ffmpeg" >> "$GITHUB_PATH"
 
       # Required on every OS (Windows was non-blocking while it was being
       # brought up; it has been green since the parent-watch fix).
       - name: Tests
+        env:
+          # Turns "no ffmpeg, skip" into a failure: CI must never quietly lose
+          # the tests that build and inspect real videos.
+          AVG_REQUIRE_FFMPEG: "1"
         run: python -m pytest tests -q --junitxml=pytest.xml
 
       - name: Report test failures as an annotation

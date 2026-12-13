@@ -9,6 +9,7 @@ OSes exercise it.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -27,7 +28,15 @@ def _ffmpeg_available() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(not _ffmpeg_available(), reason="no runnable ffmpeg")
+# CI sets AVG_REQUIRE_FFMPEG=1: there, a missing ffmpeg is a failure, not a skip.
+# (A skip is invisible in a green run - it once hid 27 tests on both OSes.)
+_REQUIRED = os.environ.get("AVG_REQUIRE_FFMPEG") == "1"
+pytestmark = pytest.mark.skipif(not _REQUIRED and not _ffmpeg_available(), reason="no runnable ffmpeg")
+
+
+@pytest.mark.skipif(not _REQUIRED, reason="only enforced where ffmpeg is mandatory (CI)")
+def test_ffmpeg_is_present_where_it_is_required():
+    assert _ffmpeg_available(), "AVG_REQUIRE_FFMPEG=1 but no runnable ffmpeg on PATH"
 
 
 def _make(path: Path, *, video: str, audio: str | None, extra: list[str] | None = None) -> Path:
