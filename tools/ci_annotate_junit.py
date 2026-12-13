@@ -35,8 +35,17 @@ def main(path: str) -> int:
             text = (el.get("message") or el.text or "").strip()
             first = text.splitlines()[0][:220] if text else ""
             lines.append(f"{case.get('classname')}::{case.get('name')} -> {first}")
+    skipped = [
+        f"{c.get('classname')}::{c.get('name')}" for c in root.iter("testcase") if c.find("skipped") is not None
+    ]
     if not lines:
-        print(f"::notice title=pytest::all {total} tests passed")
+        # "N tests passed" would count skips as passes; say how many really ran,
+        # and name the skips - a silently skipped suite is how coverage rots.
+        ran = total - len(skipped)
+        note = f"{ran} passed, {len(skipped)} skipped"
+        if skipped:
+            note += ":\n" + "\n".join(skipped[:15])
+        print(f"::notice title=pytest::{_escape(note)}")
         return 0
     shown = lines[:MAX_LINES]
     if len(lines) > MAX_LINES:
