@@ -1,7 +1,7 @@
 """Auth for the FastAPI bridge.
 
 Every route in `avg.api.app` requires the session token that is generated
-once per process (see `avg.shell.make_token`, Task 8) and handed to
+once per process (see `avg.bootstrap.make_token`) and handed to
 `create_app`. HTTP routes read it from the `X-AVG-Token` header; the
 WebSocket handshake is checked separately in `avg.api.app.ws_events`
 because browsers cannot set custom headers on a WebSocket handshake - that

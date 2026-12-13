@@ -3,9 +3,14 @@
   "configurations": [
     {
       "name": "avg_dev_serve",
-      "runtimeExecutable": ".venv-build\\Scripts\\python.exe",
-      "runtimeArgs": ["tools/_dev_serve.py"],
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["tools/dev_serve.py"],
       "port": 8756
+    },
+    {
+      "name": "avg_desktop",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "desktop", "start"]
     }
   ]
 }

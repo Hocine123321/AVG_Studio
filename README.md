@@ -11,8 +11,9 @@ own docstring carries the reasoning, and this file points at it.
 
 ## 1. The system, in one paragraph
 
-One process. `avg/shell.py` opens a pywebview window and starts uvicorn on a
-daemon thread, bound to `127.0.0.1` with a per-session token; the React UI in
+Two processes. The Electron shell in `desktop/` opens the window and spawns
+`avg/server.py`, which starts uvicorn bound to `127.0.0.1` with a per-session
+token (handed back over the child's stdout);  the React UI in
 `web/` is served as static files from that same server and authenticates with
 that token. A request enters at `avg/api/`, which is the only layer allowed
 to face outward — it prints, raises HTTP errors, and decides what reaches the
@@ -29,12 +30,12 @@ this list, never below.
 
 ```
 web/            React 19, no router (a screen union in App.tsx)
-avg/shell.py    window + server, one process
+desktop/        Electron window; spawns avg/server.py (the server entry point)
 avg/api/        FastAPI, the only outward-facing layer
 avg/pipeline/   phase sequencing
 avg/providers/  text / image / voice backends, transport, error taxonomy
 avg/media/      render child process + vendored legacy engine
-avg/config/     settings, channels, DPAPI secrets, legacy import
+avg/config/     settings, channels, secrets (keyring + Fernet), legacy import
 avg/core/       models, events, errors, catalogues, takes, invalidation
 ```
 
@@ -63,7 +64,7 @@ avg/core/       models, events, errors, catalogues, takes, invalidation
 |---|---|
 | `settings.py` | `SettingsDoc` (`%APPDATA%/AVG Studio/settings.json`), atomic save, legacy render settings |
 | `channels.py` | Channel documents and the active-channel pointer |
-| `secrets.py` | The **only** module that encrypts/decrypts/persists keys (DPAPI). `get_key()` is its public API |
+| `secrets.py` | The **only** module that encrypts/decrypts/persists keys (Fernet; key in the OS keyring). `get_key()` is its public API |
 | `legacy_import.py` | Importing projects from the old app's output folder |
 
 ### `avg/providers/` — talking to the outside.
@@ -196,7 +197,7 @@ drain loop broadcasts it without changes; handle it in `useEvents.ts`.
 | Take artifacts | `<project folder>/takes/<id>/` | Per-take phase outputs; a clone never inherits `master_output` |
 | `settings.json` | `%APPDATA%/AVG Studio/` | `SettingsDoc` — app-scope values plus the active-channel pointer |
 | Channel documents | `%APPDATA%/AVG Studio/channels/` | Channel-scope settings. No global copy, no inheritance |
-| `secrets.dat` | `%APPDATA%/AVG Studio/` | DPAPI-encrypted keys. Only `config/secrets.py` touches it |
+| `secrets.dat` | `%APPDATA%/AVG Studio/` | Encrypted keys (Fernet). Only `config/secrets.py` touches it |
 | `errors.json` | `%APPDATA%/AVG Studio/` | Capped, newest-first error log, redacted before write |
 | `working_models.json` | `%APPDATA%/AVG Studio/` | `{"updated", "models": {provider: {model: bool}}}` — proven models only |
 | `model_cache.json` | `%APPDATA%/AVG Studio/` | A provider's *advertised* list. Different file, different meaning |

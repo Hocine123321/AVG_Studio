@@ -71,7 +71,7 @@ def documents_root() -> Path:
 
 def videos_root() -> Path:
     """Where a fresh install's project library lands before onboarding has
-    stored an explicit choice - see `avg.shell.resolve_output_root`."""
+    stored an explicit choice - see `avg.bootstrap.resolve_output_root`."""
     if (override := _env_dir("XDG_VIDEOS_DIR")) is not None:
         return override
     if sys.platform == "darwin":

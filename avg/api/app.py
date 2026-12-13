@@ -21,7 +21,7 @@ Routes (see the task-7 and task-10.5 briefs for the exact contract):
     WS   /ws/events                              -> a stream of avg.core.events models as JSON
 
 Construction goes exclusively through `create_app(token, output_root)` so
-tests (and `avg.shell`) can each build a fully isolated instance - no
+tests (and `avg.server`) can each build a fully isolated instance - no
 module-level globals, no shared state between instances.
 
 **The registry/media/provider chain is never imported at this module's
@@ -442,7 +442,7 @@ def create_app(
     """Build one isolated FastAPI instance.
 
     This is the only construction entry point - tests build a throwaway
-    instance per test (see `tests/api/test_app.py`), and `avg.shell` builds
+    instance per test (see `tests/api/test_app.py`), and `avg.server` builds
     exactly one per process with a freshly generated token and the real
     output folder.
 

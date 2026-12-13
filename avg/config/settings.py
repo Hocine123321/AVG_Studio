@@ -10,7 +10,7 @@ from `D:\\AI_Video_Gen` renders with the settings it was made under.
 
 Reading and writing only happen here; no HTTP, no UI concerns -
 `avg.api.app` calls into this module and shapes the result into routes,
-`avg.shell` calls into it to decide `resolve_output_root()`.
+`avg.bootstrap` calls into it to decide `resolve_output_root()`.
 
 Deliberately NOT folded in here: `avg.config.legacy_import`, which imports
 whole legacy *project folders* rather than settings. It depends on
@@ -44,11 +44,10 @@ SCHEMA_VERSION = 1
 # to carry an existing choice forward; see `_consume_legacy_active_channel`.
 _LEGACY_ACTIVE_CHANNEL_FILENAME = "active_channel.json"
 
-# The legacy PowerShell app's output folder. Lives here (not in avg.shell)
-# so avg.api.app can compute the "found N projects" suggestion without
-# importing avg.shell - which itself imports avg.api.app.create_app, and a
-# mutual import between the two would be circular. avg.shell imports this
-# same constant rather than keeping its own copy.
+# The legacy PowerShell app's output folder. Lives here so avg.api.app can
+# compute the "found N projects" suggestion, and avg.bootstrap
+# (`resolve_output_root`) imports this same constant rather than keeping its
+# own copy.
 LEGACY_OUTPUT_ROOT = Path(r"D:\AI_Video_Gen\output")
 
 

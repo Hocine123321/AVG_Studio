@@ -154,8 +154,7 @@ def _is_valid_image(path: Path) -> bool:
     (and therefore anything that imports it, including `GET /api/
     settings`'s `suggest_output_root()` legacy-scan path) must stay
     importable with no `media` extra installed - `tools/
-    dev_serve_linux.py`'s whole point is running the API with none of
-    it. A module-level `from PIL import Image` broke exactly that path;
+    dev_serve.py`'s whole point is running the API with none of it. A module-level `from PIL import Image` broke exactly that path;
     see `tests/pipeline/test_phases_media.py::
     test_visuals_module_does_not_require_pillow_at_import_time` for the
     reproduction.

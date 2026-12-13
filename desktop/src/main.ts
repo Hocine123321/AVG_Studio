@@ -1,7 +1,7 @@
 /**
  * AVG Studio desktop shell: a window, a Python server, nothing else.
  *
- * Mirrors avg/shell.py's boot order (splash first, server behind it) so the
+ * Boots splash-first with the server behind it (as the old pywebview shell did) so the
  * window never sits blank while Python imports. All app logic stays in the
  * server and the web UI; this file must stay thin.
  */

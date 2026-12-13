@@ -1,7 +1,7 @@
 /**
  * Owns the session token and every HTTP call to the FastAPI bridge.
  *
- * The token arrives once, in the page URL (`avg.shell` opens the window at
+ * The token arrives once, in the page URL (the desktop shell opens the window at
  * `http://127.0.0.1:<port>/?token=<token>`). This module reads it exactly
  * once from `location.search` at module load time and attaches it to every
  * request as `X-AVG-Token` - no other module reads `location.search` or the

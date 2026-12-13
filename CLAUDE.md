@@ -4,51 +4,52 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-AVG Studio — a Windows desktop app that turns a topic into a short-form (9:16) or long-form (16:9) video: AI writes a brief and script, generates one image per scene, synthesises narration, plans motion and captions, and renders an mp4.
+AVG Studio — a cross-platform (Windows, Linux) desktop app that turns a topic into a short-form (9:16) or long-form (16:9) video: AI writes a brief and script, generates one image per scene, synthesises narration, plans motion and captions, and renders an mp4.
 
 It replaces a PowerShell 7 CLI (~20,000 lines) that still lives at `D:\AI_Video_Gen`. **That folder is read-only reference** — ten real user projects live there. Module docstrings throughout this repo cite the legacy file and function each piece replaces, and the bug it exists to prevent. Read the docstring before changing a module; it usually explains why the obvious approach was rejected.
 
-One process: Python engine + FastAPI on `127.0.0.1` with a per-session token + React 19 UI in WebView2 via `pywebview`. Rendering runs in a spawned child process against a vendored copy of the old engine.
+Two processes: an **Electron** shell (`desktop/`) that owns the window, and the Python engine it spawns (`avg/server.py`: FastAPI on `127.0.0.1` with a per-session token, serving the React 19 UI). The shell reads the port and token from the server's `AVG_READY` stdout line; the server exits when its parent does. Rendering runs in a further spawned child process against a vendored copy of the old engine. There is no other GUI toolkit - no pywebview, no Qt.
 
 ## Commands
 
-**`.venv-build\Scripts\python.exe` is the interpreter for everything.** System `python` lacks the dependencies; `.venv` exists but `.venv-build` is the one that carries pyinstaller and the media deps.
+**Use one project virtualenv for everything**: `pip install -e ".[dev,media,build]"` (Python 3.12). System `python` lacks the dependencies. Below, `python` means that venv's interpreter.
 
 ```bash
-.venv-build/Scripts/python.exe -m pytest tests -q
+python -m pytest tests -q
 ```
 
 ```bash
-.venv-build/Scripts/python.exe -m pytest tests/pipeline/test_runner.py::test_name -q
+python -m pytest tests/pipeline/test_runner.py::test_name -q
 ```
 
 ```bash
-.venv-build/Scripts/python.exe -m mypy
+python -m mypy
 ```
 
 Dev UI against real projects (kill anything on 8756 first) — serves `web/dist`, so run `npm run build` in `web/` first:
 
 ```bash
-.venv-build/Scripts/python.exe tools/_dev_serve.py
+python tools/dev_serve.py
 ```
 
-Then open `http://127.0.0.1:8756/?token=devtoken`.
+Then open `http://127.0.0.1:8756/?token=devtoken`, or run `npm run dev` in `web/` (Vite proxies `/api` and `/ws` to it). The real app, window and all: `cd desktop && npm install && npm start`.
 
 Frontend (`cd web`): `npm run dev`, `npm run build` (`tsc -b && vite build`), `npm run lint` (oxlint). No frontend unit tests — the UI is verified by looking at it.
 
-Full app + installer from current source (~4 min): run `Build Installer.bat`, which wraps `tools/make_release.ps1`. Produces `AVG APP/` (runnable) and `installer/AVG-Setup.exe`. `-SkipInstaller` skips the slow Inno Setup compress. `tools/build.py pyinstaller|installer|all` is the layer underneath; it requires `web/dist` and `vendor/ffmpeg/ffmpeg.exe` (`tools/fetch_ffmpeg.py`) and fails loudly if either is missing.
+Installers from current source: `python tools/build_desktop.py` — builds the web UI, fetches ffmpeg, freezes `avg/server.py` with PyInstaller, then packages with electron-builder into `release/` (AppImage + deb on Linux, NSIS `.exe` on Windows; each OS builds its own). `--dir` makes just the unpacked app. Details, layout and the Windows-specific pitfalls: `docs/desktop/BUILDING.md`. CI (`.github/workflows/desktop.yml`) builds and smoke-tests both OSes.
 
 ## Architecture
 
 Strict layering, enforced by convention and tests:
 
 ```
-avg/shell.py          pywebview window + uvicorn on a daemon thread, one process
+desktop/               Electron shell: window + spawns the server (TypeScript)
+avg/server.py         headless server entry point (what Electron spawns); avg/bootstrap.py = its launch helpers
 avg/api/              FastAPI — THE ONLY layer allowed to face outward
 avg/pipeline/         phase sequencing (registry, runner, phases/)
 avg/providers/        text/image/voice backends, transport, error taxonomy
 avg/media/            render child process + vendored legacy engine
-avg/config/           settings, channels, DPAPI secrets, legacy import
+avg/config/           settings, channels, secrets (keyring + Fernet), legacy import
 avg/core/             models, events, errors, settings catalogue, takes, invalidation
 web/                  React 19 + Vite + TypeScript, no router (screen union in App.tsx)
 ```
@@ -108,7 +109,7 @@ catches it.
   (`target: "global"` on `POST /api/settings/values`) — that path needs
   no active channel, since there is nothing above the defaults document
   to inherit from.
-- `type="secret"` values never travel through the **settings surface**: `/api/settings/values` refuses them, `SettingsDoc.values` never holds one, and `GET /api/keys` reports only *whether* a provider has a key. `avg/config/secrets.py` is the only module that encrypts, decrypts or persists them (DPAPI, `CryptProtectData`).
+- `type="secret"` values never travel through the **settings surface**: `/api/settings/values` refuses them, `SettingsDoc.values` never holds one, and `GET /api/keys` reports only *whether* a provider has a key. `avg/config/secrets.py` is the only module that encrypts, decrypts or persists them (Fernet, key held in the OS keyring; keys an old Windows install stored with DPAPI are migrated by `migrate_dpapi_entries`).
   This is a boundary on the *config and API surface*, not a ban on reading a key. `get_key()` is `secrets.py`'s public API and exists precisely so a provider can sign its request — every backend under `avg/providers/` calls it, by design. What must never happen is a key reaching a log line, an exception message, a `repr()`, a settings response, or a recorded HTTP fixture (`transport.py` scrubs those before writing).
 
 ### Takes

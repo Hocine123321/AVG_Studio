@@ -1,8 +1,8 @@
 """Headless server entry point - what the Electron shell spawns.
 
-`avg.shell` owns a native window (pywebview) *and* the server. Electron owns
-the window now, so the server needs a front door of its own that does the
-server half of `avg.shell.main` and nothing else: no `webview`, no Qt.
+Electron owns the window, so the server needs a front door of its own: start
+uvicorn, prove it answers, tell the parent where it is. No `webview`, no Qt.
+(This replaced `avg/shell.py`, which did that *and* owned a pywebview window.)
 
 Contract with the parent process (``desktop/src/main.ts``):
 
@@ -33,10 +33,8 @@ Contract with the parent process (``desktop/src/main.ts``):
 - Fatal startup errors print ``AVG_ERROR {"message": "..."}`` and exit 1, so
   the parent can show them instead of a blank window.
 
-Everything reused from `avg.shell` (`pick_port`, `make_token`,
-`_wait_until_ready`, `resolve_output_root`, `should_check_at_startup`) stays
-there: those are import-light and `avg.shell` imports `webview` lazily, so
-importing them here costs nothing and leaves one copy of the logic.
+The shared launch helpers (`pick_port`, `make_token`, `_wait_until_ready`,
+`resolve_output_root`, `should_check_at_startup`) live in `avg.bootstrap`.
 """
 
 from __future__ import annotations
@@ -50,7 +48,7 @@ import sys
 import threading
 from contextlib import suppress
 
-from avg.shell import (
+from avg.bootstrap import (
     HOST,
     _wait_until_ready,
     make_token,
@@ -126,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
             suppress_console_windows,
         )
 
-        # Same two calls, same order, as avg.shell._boot: the bundled ffmpeg
+        # The same two calls, in this order, the retired pywebview shell made: the bundled ffmpeg
         # must be on PATH before anything shells out, and a windowed build has
         # no console for ffmpeg/ffprobe children to inherit.
         prepend_to_path()
@@ -154,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     _emit(READY_PREFIX, {"port": port, "token": token})
 
     def _warm_component_cache() -> None:
-        # Best-effort, exactly as in avg.shell: never worth surfacing.
+        # Best-effort: never worth surfacing.
         with suppress(Exception):
             # Keys an old Windows install stored with DPAPI become Fernet. A
             # cheap no-op everywhere else (no blob ever matches).

@@ -152,7 +152,7 @@ export default function StatusBar({
   // Until the library has ever answered, the pill has nothing true to say -
   // the server is up, so it would read "ready" while the screen is still
   // empty. A bar in the pill's own slot says "still counting" instead.
-  // `avg/shell.py`'s splash covers the earlier moment, before the server
+  // The desktop shell's splash (`desktop/src/main.ts`) covers the earlier moment, before the server
   // exists at all; this is the one after it.
   //
   // This wait obeys the same quiet period as an activity's ring: Task 2's

@@ -128,7 +128,7 @@ def prepend_to_path() -> None:
 #     spawned yet).
 #   - `avg.media.engine.MediaEngine.render` needs it before the render
 #     child spawns, in case a render is ever triggered without Director II
-#     having run first in the same process (e.g. `tools/_dev_serve.py`
+#     having run first in the same process (e.g. `tools/dev_serve.py`
 #     against an already-planned project).
 
 
