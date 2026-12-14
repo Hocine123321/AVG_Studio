@@ -46,15 +46,10 @@ export interface ProjectCardProps {
 }
 
 /**
- * One project's card. The card IS the frame — that principle is unchanged.
- * What changed:
- *
- *   - The action strip no longer sits in a grey block under the still. The
- *     buttons overlay the frame on hover/focus and the title fades out
- *     under them, so at rest the grid is nothing but stills.
- *   - Radii went to 28px and the whole card lifts 2px on hover.
- *   - "Done" is sage, not green-ish grey; terracotta is reserved for the
- *     card that is actually rendering.
+ * One project's card (neutral studio layout, SPEC §5.1): a 164px thumbnail
+ * strip on top with the aspect tag, then a body with title + status badge,
+ * a real-data meta line, and the card's actions as plain secondary buttons.
+ * The whole card still opens the project; the buttons stop propagation.
  *
  * The empty state is a drawn frame icon rather than the `▤` glyph.
  */
@@ -72,101 +67,91 @@ function ProjectCardImpl({ project, onOpen, onRender }: ProjectCardProps) {
   const open = () => onOpen(project.id);
   const render = () => onRender(project.id);
 
-  let statusPillClass = "pill";
+  // Status badge in the card body (SPEC 5.1): done/failed carry their
+  // status colours, running wears the accent, incomplete stays neutral.
+  // The thumbnail itself only carries the aspect tag, always dark.
+  let statusChipClass = "chip";
   let statusLabel = "Incomplete";
   if (state === "done") {
-    statusPillClass = "pill pill--ok";
+    statusChipClass = "chip chip--ok";
     statusLabel = "Done";
   } else if (state === "failed") {
-    statusPillClass = "pill pill--bad";
+    statusChipClass = "chip chip--bad";
     statusLabel = failedPhase ? `Failed · ${failedPhase}` : "Failed";
   } else if (state === "running") {
-    statusPillClass = "pill pill--amber";
+    statusChipClass = "chip chip--accent";
     statusLabel = "Rendering";
   }
 
-  // The project's own ratio, as a CSS `aspect-ratio` value. `aspect_ratio`
-  // arrives from `GET /api/projects` as "9:16" or "16:9"; anything else
-  // falls back to portrait rather than producing an invalid declaration.
-  const aspect = /^\d+:\d+$/.test(project.aspect_ratio)
-    ? project.aspect_ratio.replace(":", " / ")
-    : "9 / 16";
+  // Meta line from real fields only: aspect · resolution (when the project
+  // carries short_edge) · takes · day. No resolution is invented when the
+  // document has none.
+  const day = created ? created.split(" · ")[0] : null;
+  const meta = [
+    project.aspect_ratio,
+    project.short_edge ? `${project.short_edge}p` : null,
+    `${takeCount} take${takeCount === 1 ? "" : "s"}`,
+    day,
+  ]
+    .filter((v): v is string => typeof v === "string" && v.length > 0)
+    .join(" · ");
 
   return (
     <article className="project-card" onClick={open}>
-      <div
-        className={`project-card__thumb${thumbBroken ? " project-card__thumb--empty" : ""}`}
-        style={{ aspectRatio: aspect }}
-      >
+      <div className={`project-card__thumb${thumbBroken ? " project-card__thumb--empty" : ""}`}>
         {thumbBroken ? (
           // `GET .../thumbnail` 404s honestly for a project that never
           // generated an image. A grey frame icon reads as a broken image;
           // a sentence says which of the two it actually is.
           <p className="project-card__noimg">No images yet</p>
         ) : (
-          <img
-            className="washed"
-            src={thumbnailUrl(project.id)}
-            alt=""
-            loading="lazy"
-            onError={() => setThumbBroken(true)}
-          />
+          <img src={thumbnailUrl(project.id)} alt="" loading="lazy" onError={() => setThumbBroken(true)} />
         )}
+        <span className="pill project-card__tag">{project.aspect_ratio}</span>
       </div>
 
-      <div className="project-card__scrim" />
+      <div className="project-card__body">
+        <div className="project-card__top">
+          <h3 className="project-card__title" dir="auto" title={project.title}>
+            {project.title}
+          </h3>
+          <span className={statusChipClass}>{statusLabel}</span>
+        </div>
+        <p className="project-card__meta">{meta}</p>
 
-      {/* The status chip owns the left, the aspect chip the right. A long
-          "Failed · render" and the aspect chip used to share a corner. */}
-      <div className="project-card__badges">
-        <span className={statusPillClass}>{statusLabel}</span>
-        <span className="pill pill--ar">{project.aspect_ratio}</span>
-      </div>
-
-      <div className="project-card__bottom">
-        <h3 className="project-card__title" dir="auto" title={project.title}>
-          {project.title}
-        </h3>
-        <p className="project-card__date">
-          {created && <span>{created}</span>}
-          <span>
-            {takeCount} take{takeCount === 1 ? "" : "s"}
-          </span>
-        </p>
-      </div>
-
-      {/* No `.btn--primary` anywhere on a card. Home spends its one filled
-          terracotta action on "New video"; thirteen filled buttons in a
-          grid taught the user nothing about which one to press. The card's
-          state is already carried by its chip - sage for done, amber for
-          running, red for failed - which is colour the state earned and
-          which no longer competes with a button for the same meaning. */}
-      <div className="project-card__actions" onClick={(e) => e.stopPropagation()}>
-        {state === "done" && (
-          <>
+        {/* No `.btn--primary` anywhere on a card. Home spends its one
+            filled action on "New video"; thirteen filled buttons in a grid
+            taught the user nothing about which one to press. The card's
+            actions stay the app's own verbs (Play / Run again / Resume /
+            Open) - only their placement moved into the card body, per
+            SPEC 5.1. */}
+        <div className="project-card__act" onClick={(e) => e.stopPropagation()}>
+          {state === "done" && (
+            <>
+              <button type="button" className="btn" onClick={open}>
+                Play
+              </button>
+              <button type="button" className="btn" onClick={render}>
+                Run again
+              </button>
+            </>
+          )}
+          {state === "failed" && (
+            <>
+              <button type="button" className="btn" onClick={render}>
+                Resume
+              </button>
+              <button type="button" className="btn" onClick={open}>
+                Open
+              </button>
+            </>
+          )}
+          {(state === "running" || state === "incomplete") && (
             <button type="button" className="btn" onClick={open}>
-              Play
+              {state === "running" ? "Open studio" : "Open"}
             </button>
-            <button type="button" className="btn" onClick={render}>
-              Run again
-            </button>
-          </>
-        )}
-        {state === "failed" && (
-          <>
-            <button type="button" className="btn" onClick={render}>
-              Resume
-            </button>
-            <button type="button" className="btn" onClick={open}>
-              Open
-            </button>
-          </>
-        )}
-        {(state === "running" || state === "incomplete") && (
-          <button type="button" className="btn" onClick={open}>
-            {state === "running" ? "Open studio" : "Open"}
-          </button>
-        )}
+          )}
+        </div>
       </div>
     </article>
   );

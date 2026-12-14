@@ -206,9 +206,9 @@ html[data-palette="daylight"] {
   --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
 
   /* density — flipped wholesale by [data-density] */
-  --pad: 26px;
-  --gap: 18px;
-  --cardmin: 188px;
+  --pad: 24px;
+  --gap: 16px;
+  --cardmin: 400px;
   --row: 48px;
 
   /* Scales every transition and animation duration. Set from the
@@ -248,7 +248,7 @@ html[data-palette="daylight"] {
 [data-density="tight"] {
   --pad: 15px;
   --gap: 10px;
-  --cardmin: 156px;
+  --cardmin: 320px;
   --row: 36px;
 }
 
@@ -908,21 +908,25 @@ a:hover {
   align-items: flex-end;
   gap: 16px;
   position: relative;
-  margin-bottom: 22px;
+  margin-bottom: var(--s4);
 }
 
 .home__kicker {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
-  margin-bottom: 6px;
+  color: var(--muted);
+  margin-bottom: 2px;
 }
 
 .home__title {
-  font-family: var(--font-heading);
-  font-size: 38px;
-  line-height: 1;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
@@ -944,23 +948,23 @@ a:hover {
 
 .home__search {
   width: 190px;
-  min-height: 40px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 12px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--raised);
-  border: 1px solid var(--line-strong);
+  background: var(--inset);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-s);
 }
 
 .home__search::placeholder {
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .home__search:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+  border-color: var(--line-input);
 }
 
 .home__section {
@@ -991,12 +995,13 @@ a:hover {
 
 .hero {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 24px;
-  background: var(--raised);
-  border: 1px solid var(--line-strong);
+  grid-template-columns: 112px 1fr;
+  gap: var(--s3);
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
-  padding: 20px;
+  padding: var(--s3);
+  min-height: 216px;
   position: relative;
   overflow: hidden;
   box-shadow: none;
@@ -1012,11 +1017,12 @@ a:hover {
 
 .hero__frame {
   position: relative;
-  border-radius: var(--r-m);
+  width: 112px;
+  height: 184px;
+  border-radius: var(--r-s);
   overflow: hidden;
-  aspect-ratio: 9 / 16;
-  max-height: 250px;
-  background: var(--hover);
+  flex: none;
+  background: var(--media);
 }
 
 .hero__frame img {
@@ -1034,15 +1040,17 @@ a:hover {
 .hero__info {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   padding-top: 2px;
 }
 
 .hero__title {
-  font-family: var(--font-heading);
-  font-size: 29px;
-  line-height: 1.12;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -1050,41 +1058,59 @@ a:hover {
 
 .hero__meta {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
   margin: 0;
-  font-size: 12.5px;
-  color: var(--faint);
+  font-size: 12px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* First meta row reads as metadata chips (mockup .live__meta). */
+.hero__chips {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hero__chips > span {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .hero__stat {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  margin-top: 2px;
+  gap: 16px;
+  margin-top: auto;
 }
 
-/* The load-bearing change from the old UI: the number is the headline,
-   set in the display face, not a caption above a thin bar. */
+/* The number is the headline: 40px accent, tabular, no display face. */
 .hero__pct {
-  font-family: var(--font-heading);
-  font-size: 52px;
-  line-height: 0.9;
+  font-family: var(--font-ui);
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 600;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
 
 .hero__msg {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .hero__actions {
   display: flex;
-  gap: 9px;
-  margin-top: auto;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .track {
@@ -1143,8 +1169,8 @@ a:hover {
   grid-template-columns: 54px 1fr auto;
   align-items: center;
   gap: 14px;
-  background: var(--raised);
-  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
   padding: 12px 14px;
   box-shadow: none;
@@ -1156,8 +1182,8 @@ a:hover {
    progress track at all, because a job with no thread has no progress to
    report and a 0% bar would imply it had begun and stalled. */
 .job-row--queued {
-  background: var(--hover);
-  border-style: dashed;
+  background: var(--panel);
+  border: 1px dashed var(--line-strong);
   box-shadow: none;
 }
 
@@ -1165,9 +1191,9 @@ a:hover {
   position: relative;
   width: 54px;
   aspect-ratio: 1;
-  border-radius: var(--r-m);
+  border-radius: var(--r-s);
   overflow: hidden;
-  background: var(--hover);
+  background: var(--media);
 }
 
 .job-row__thumb img {
@@ -1235,27 +1261,20 @@ a:hover {
 .project-card {
   border-radius: var(--r-m);
   overflow: hidden;
-  background: var(--raised);
+  background: var(--panel);
   border: 1px solid var(--line);
   position: relative;
   cursor: pointer;
   box-shadow: none;
-  transition: transform calc(0.18s * var(--motion-scale)), box-shadow calc(0.18s * var(--motion-scale));
 }
 
-.project-card:hover {
-  transform: translateY(-2px);
-  box-shadow: none;
-}
-
+/* Mockup card (SPEC 5.1): a 164px thumbnail on top, body below. The still
+   is cropped to the strip (object-fit cover) rather than shown at the
+   project's true aspect - the aspect itself rides on the thumb tag. */
 .project-card__thumb {
   position: relative;
-  /* The default only; `ProjectCard.tsx` overrides it inline with the
-     project's own ratio. Rows are deliberately no longer a uniform height:
-     cropping a widescreen frame into a portrait card misrepresents the
-     video the card stands for. */
-  aspect-ratio: 9 / 16;
-  background: var(--hover);
+  height: 164px;
+  background: var(--media);
   overflow: hidden;
 }
 
@@ -1269,81 +1288,60 @@ a:hover {
   display: grid;
   place-items: center;
   color: var(--faint);
-  background: linear-gradient(158deg, var(--hover), var(--bg));
+  background: var(--inset);
 }
 
 .project-card__noimg {
   margin: 0;
   padding: 0 18px;
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--faint);
 }
 
-.project-card__scrim {
+/* Thumbnail tag: always dark, every palette (SPEC 4.6). */
+.project-card__tag {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(14, 12, 10, 0.9) 0%, rgba(14, 12, 10, 0.28) 40%, transparent 66%);
-  pointer-events: none;
-}
-
-.project-card__badges {
-  position: absolute;
-  top: 11px;
-  left: 11px;
-  right: 11px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
+  top: 8px;
+  left: 8px;
   z-index: 2;
 }
 
 .pill {
-  border-radius: var(--r-s);
-  padding: 3px 10px;
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
   background: var(--media-tag);
   color: var(--on-media);
-  backdrop-filter: blur(6px);
+  font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.pill--ok {
-  background: color-mix(in srgb, var(--done) 88%, transparent);
-  color: #ffffff;
+.project-card__body {
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.pill--bad {
-  background: color-mix(in srgb, var(--failed) 90%, transparent);
-  color: #ffffff;
-}
-
-.pill--amber {
-  background: color-mix(in srgb, var(--accent) 90%, transparent);
-  color: #1c1a16;
-}
-
-.pill--ar {
-  margin-left: auto;
-}
-
-.project-card__bottom {
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: 14px;
-  z-index: 2;
+.project-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .project-card__title {
-  font-family: var(--font-heading);
-  font-size: 16px;
-  line-height: 1.2;
-  margin: 0 0 5px;
-  color: #f7f0e2;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  margin: 0;
   text-wrap: pretty;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1351,56 +1349,27 @@ a:hover {
   overflow: hidden;
 }
 
-.project-card__date {
-  display: flex;
-  gap: 9px;
-  margin: 0;
+/* Status badge in the card body (mockup .badge): 20px, 11px. */
+.project-card__body .chip {
+  height: 20px;
   font-size: 11px;
-  color: rgba(247, 240, 226, 0.62);
+  font-weight: 600;
+  padding: 0 8px;
+  flex: none;
+}
+
+.project-card__meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
-/* Actions now overlay the frame on hover instead of sitting in a strip
-   below it — the card IS the still, nothing is bolted underneath. */
-.project-card__actions {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 3;
+.project-card__act {
   display: flex;
-  gap: 7px;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.18s, transform 0.18s;
-}
-
-.project-card:hover .project-card__actions,
-.project-card:focus-within .project-card__actions {
-  opacity: 1;
-  transform: none;
-}
-
-.project-card:hover .project-card__bottom,
-.project-card:focus-within .project-card__bottom {
-  opacity: 0;
-}
-
-.project-card__actions .btn {
-  flex: 1;
-  min-height: 32px;
-  font-size: 12px;
-  padding: 0 10px;
-  background: var(--media-tag);
-  border-color: rgba(255, 255, 255, 0.24);
-  color: var(--on-media);
-  backdrop-filter: blur(8px);
-}
-
-.project-card__actions .btn--primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: #1c1a16;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 /* ---- studio ---- */
@@ -3405,25 +3374,25 @@ a:hover {
   transform: translateX(-50%);
   width: 26px;
   height: 26px;
-  border-radius: var(--r-xs);
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border: 1px solid var(--line-input);
   pointer-events: none;
 }
 
 .select-dot--on .select-dot__badge {
-  border-color: var(--done);
-  background: var(--done-bg);
+  border-color: transparent;
+  background: var(--accent);
 }
 
 .select-dot__badge::after {
   content: "";
   width: 11px;
   height: 6px;
-  border-left: 2px solid var(--bg);
-  border-bottom: 2px solid var(--bg);
+  border-left: 2px solid var(--on-accent);
+  border-bottom: 2px solid var(--on-accent);
   transform: rotate(-45deg) translate(1px, -1px);
   opacity: 0;
   transition: opacity 0.12s;
@@ -4232,46 +4201,68 @@ a:hover {
 
 .overview {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--gap);
-  margin-bottom: calc(var(--gap) + 12px);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s4);
   position: relative;
 }
 
 .ovcard {
   border-radius: var(--r-m);
-  background: var(--raised);
+  background: var(--panel);
   border: 1px solid var(--line);
-  padding: 18px 20px;
+  padding: var(--s3);
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   box-shadow: none;
+}
+
+/* Label left, link right, on one 16px row (mockup .ov__top). */
+.ovcard__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
 }
 
 .ovcard__label {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
-  margin: 0 0 8px;
+  color: var(--muted);
+  margin: 0;
 }
 
 .ovcard__value {
   display: block;
-  font-family: var(--font-heading);
-  font-size: 26px;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
+/* Spend used to wear the terracotta accent; in the neutral system the
+   value is plain text and only live/primary numbers take the accent. */
 .ovcard__value--accent {
-  color: var(--accent);
+  color: var(--text);
 }
 
 .ovcard__value--name {
-  font-size: 19px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .ovcard__note {
-  margin: 8px 0 0;
+  margin: 2px 0 0;
   font-size: 12px;
+  line-height: 16px;
   color: var(--muted);
 }
 
@@ -4285,19 +4276,21 @@ a:hover {
 /* A text link, not a button: these are navigation, and the screen's one
    filled action must stay scarce. */
 .ovcard__link {
-  display: inline-block;
-  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--text);
   background: none;
   border: 0;
   padding: 0;
   cursor: pointer;
   font-family: var(--font-body);
+  white-space: nowrap;
 }
 
 .ovcard__link:hover {
-  color: var(--accent-hover);
   text-decoration: underline;
 }
 
