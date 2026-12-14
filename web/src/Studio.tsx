@@ -756,9 +756,12 @@ export default function Studio({
 
       <div className="studio__body">
         <div className="phase-rail">
-          <p className="lbl" style={{ marginBottom: 14 }}>
-            Pipeline
-          </p>
+          <div className="phase-rail__head">
+            <p className="lbl">Pipeline phases</p>
+            <span className="phase-rail__count">
+              {PHASE_DEFS.filter((def) => groupStatus(def, statuses) === "done").length} of {PHASE_DEFS.length} done
+            </span>
+          </div>
           <div className="phase-rail__inner">
             <span className="phase-rail__thread" aria-hidden="true" />
             {PHASE_DEFS.map((def) => {
@@ -777,7 +780,7 @@ export default function Studio({
                   <span className={`phase-row__node${status === "running" ? " halo" : ""}`} aria-hidden="true" />
                   <span className="phase-row__name">
                     {rowLabel}
-                    {def.sub && <span className="phase-row__sub">{def.sub.length}</span>}
+                    {def.sub && <span className="phase-row__sub">{def.sub.map((s) => s.label).join(" · ")}</span>}
                   </span>
                   <span className="phase-row__dur">
                     {live ? `${progress.percent}%` : status === "partial" ? "1/2" : formatDuration(rowRecord?.duration_ms)}

@@ -209,7 +209,7 @@ html[data-palette="daylight"] {
   --pad: 24px;
   --gap: 16px;
   --cardmin: 400px;
-  --row: 48px;
+  --row: 40px;
 
   /* Scales every transition and animation duration. Set from the
      `motion_scale` setting by Settings.tsx; 1 is full, 0.5 reduced, 0 none.
@@ -1382,18 +1382,17 @@ a:hover {
 .studio__header {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px var(--pad) 16px;
-  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+  gap: 16px;
+  padding: var(--s4) var(--s4) 0;
 }
 
 .studio__back {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-s);
   border: 1px solid var(--line-strong);
-  background: transparent;
+  background: var(--raised);
   color: var(--muted);
   cursor: pointer;
   display: grid;
@@ -1403,21 +1402,25 @@ a:hover {
 
 .studio__back:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--hover);
 }
 
 .studio__kicker {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
-  margin-bottom: 3px;
+  color: var(--muted);
+  margin-bottom: 2px;
 }
 
 .studio__title {
-  font-family: var(--font-heading);
-  font-size: 26px;
-  line-height: 1.1;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
   min-width: 0;
   overflow: hidden;
@@ -1429,8 +1432,11 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px var(--pad);
-  border-bottom: 1px solid var(--line);
+  margin: var(--s3) var(--s4) 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--panel);
 }
 
 .studio__banner p {
@@ -1440,18 +1446,21 @@ a:hover {
 
 .studio__banner--bad {
   background: var(--failed-bg);
+  border-color: var(--failed-line);
   color: var(--failed);
-  border-bottom-color: color-mix(in srgb, var(--failed) 34%, transparent);
 }
 
 .studio__banner--muted {
   color: var(--muted);
 }
 
+/* Body grid (SPEC 5.3): 320px phase column + artifact panel, 16px gaps. */
 .studio__body {
-  flex: 1;
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: var(--s3);
+  align-items: start;
+  padding: var(--s3) var(--s4) var(--s4);
   min-height: 0;
 }
 
@@ -1461,23 +1470,38 @@ a:hover {
    The rail reads as a thing growing rather than a list of statuses. */
 
 .phase-rail {
-  width: 250px;
-  flex-shrink: 0;
   background: var(--panel);
-  border-right: 1px solid var(--line);
-  padding: 20px 0 20px 26px;
-  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 8px;
+  min-width: 0;
+}
+
+.phase-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 12px;
+}
+
+.phase-rail__count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .phase-rail__inner {
   position: relative;
 }
 
+/* The connected spine stays (SPEC 4.9): one line-strong thread behind the
+   nodes; each node masks it with the card's panel fill. */
 .phase-rail__thread {
   position: absolute;
-  left: 9px;
-  top: 14px;
-  bottom: 14px;
+  left: 19px;
+  top: 20px;
+  bottom: 20px;
   width: 2px;
   border-radius: 2px;
   background: var(--line-strong);
@@ -1486,21 +1510,23 @@ a:hover {
 .phase-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   height: var(--row);
-  padding: 0 14px 0 0;
+  padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--faint);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   text-align: left;
-  border-radius: var(--r-s) 0 0 var(--r-s);
+  border-radius: var(--r-s);
   position: relative;
 }
 
 .phase-row:hover {
-  background: color-mix(in srgb, var(--text) 4%, transparent);
+  background: var(--raised);
 }
 
 .phase-row--done {
@@ -1521,19 +1547,19 @@ a:hover {
 
 .phase-row--selected {
   color: var(--text);
-  background: var(--hover);
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
 .phase-row__node {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   flex: none;
   display: grid;
   place-items: center;
-  border: 2px solid var(--line-strong);
-  background: transparent;
-  box-shadow: 0 0 0 5px var(--panel);
+  border: 2px solid var(--faint);
+  background: var(--panel);
 }
 
 .phase-row__node::after {
@@ -1549,13 +1575,28 @@ a:hover {
   background: var(--done-bg);
 }
 
+/* Done reads as a check (mockup check-circle), drawn as a CSS tick in the
+   node's own dot slot. */
 .phase-row--done .phase-row__node::after {
-  background: var(--done);
+  width: 7px;
+  height: 4px;
+  border-radius: 0;
+  background: transparent;
+  border-left: 2px solid var(--done);
+  border-bottom: 2px solid var(--done);
+  transform: rotate(-45deg) translate(1px, -1px);
 }
 
+/* Running reads as the mockup's spinner ring. */
 .phase-row--running .phase-row__node {
-  border-color: var(--accent);
-  background: var(--accent-bg);
+  border-color: var(--accent-dim);
+  border-top-color: var(--accent);
+  background: var(--panel);
+  animation: avg-spin calc(0.9s / max(var(--motion-scale), 0.01)) linear infinite;
+}
+
+.phase-row--running .phase-row__node::after {
+  display: none;
 }
 
 .phase-row--running .phase-row__node::after {
@@ -1572,18 +1613,18 @@ a:hover {
 }
 
 .phase-row--partial .phase-row__node {
-  border-color: var(--done);
-  background: conic-gradient(var(--done-bg) 0 180deg, transparent 180deg 360deg);
+  border-color: var(--warn);
+  background: conic-gradient(var(--warn-bg) 0 180deg, transparent 180deg 360deg);
 }
 
 .phase-row--partial .phase-row__node::after {
-  background: var(--done);
+  background: var(--warn);
 }
 
 .phase-row__name {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1592,32 +1633,33 @@ a:hover {
   gap: 6px;
 }
 
+/* Sub-label sits inline after the name, plain muted (mockup .ph .sub). */
 .phase-row__sub {
-  font-size: 10px;
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-s);
-  padding: 0 5px;
-  line-height: 1.5;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .phase-row__dur {
-  font-size: 11.5px;
-  color: var(--faint);
+  font-size: 12px;
+  color: var(--muted);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .phase-row--selected .phase-row__dur {
-  color: var(--muted);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .subphase {
   display: grid;
   gap: 8px;
   margin: 0 0 18px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border: 1px solid var(--line);
   /* Was `var(--r-m)` - never defined anywhere in :root (confirmed:
      grepped every --radius* definition), so this rendered with square
@@ -1626,7 +1668,7 @@ a:hover {
      initial value (0) rather than erroring. --radius-sm matches the
      scale of other compact nested panels (e.g. .media-player, Slice 27). */
   border-radius: var(--r-s);
-  background: var(--raised);
+  background: var(--inset);
 }
 
 .subphase__row {
@@ -1660,29 +1702,32 @@ a:hover {
 /* ---- artifact panel ---- */
 
 .artifact-panel {
-  flex: 1;
   min-width: 0;
-  padding: 22px var(--pad) 28px;
-  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: var(--s3);
 }
 
 .artifact-panel__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 16px;
 }
 
 .artifact-panel__title {
-  font-family: var(--font-heading);
-  font-size: 23px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
   margin: 0;
 }
 
 .artifact-panel p {
   margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -1696,36 +1741,37 @@ a:hover {
    they read the same on purpose. */
 .artifact-idle {
   margin: 0;
-  padding: 14px 16px;
-  font-size: 13.5px;
-  line-height: 1.6;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--muted);
-  background: var(--raised);
+  background: var(--inset);
   border: 1px solid var(--line);
   border-radius: var(--r-s);
 }
 
 .artifact-progress__pct {
-  font-family: var(--font-heading);
-  font-size: 62px;
-  line-height: 0.88;
+  font-family: var(--font-ui);
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 600;
   color: var(--accent);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .artifact-progress__bar {
-  height: 10px;
-  border-radius: var(--r-s);
-  background: var(--hover);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tint-2);
   overflow: hidden;
-  margin: 14px 0 18px;
+  margin: 12px 0 16px;
 }
 
 .artifact-progress__fill {
   height: 100%;
-  border-radius: var(--r-s);
-  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+  border-radius: 2px;
+  background: var(--accent);
   transition: width 0.3s linear;
 }
 
@@ -1735,8 +1781,8 @@ a:hover {
   max-width: 640px;
   border-radius: var(--r-m);
   background: var(--failed-bg);
-  border: 1px solid color-mix(in srgb, var(--failed) 34%, transparent);
-  padding: 22px 24px;
+  border: 1px solid var(--failed-line);
+  padding: 16px;
 }
 
 .artifact-failed__head {
@@ -1744,8 +1790,10 @@ a:hover {
   align-items: center;
   gap: 11px;
   margin-bottom: 12px;
-  font-family: var(--font-heading);
-  font-size: 19px;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
   color: var(--failed);
 }
 
@@ -1762,7 +1810,7 @@ a:hover {
 
 .artifact-failed__detail {
   border-radius: var(--r-s);
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--inset);
   padding: 11px 15px;
   font-size: 12.5px;
   color: var(--muted);
@@ -1785,9 +1833,9 @@ a:hover {
 
 .artifact-summary {
   border-radius: var(--r-m);
-  background: var(--raised);
+  background: var(--inset);
   border: 1px solid var(--line);
-  padding: 20px 22px;
+  padding: var(--s3);
 }
 
 .artifact-summary__head {
@@ -1795,8 +1843,10 @@ a:hover {
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
-  font-family: var(--font-heading);
-  font-size: 18px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }
 
 .artifact-summary__icon {
@@ -1814,11 +1864,11 @@ a:hover {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 9px 22px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .artifact-summary__grid dt {
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .artifact-summary__grid dd {
@@ -1838,9 +1888,9 @@ a:hover {
 
 .shot {
   aspect-ratio: 9 / 16;
-  border-radius: var(--r-m);
+  border-radius: var(--r-s);
   overflow: hidden;
-  background: var(--hover);
+  background: var(--media);
   border: 1px solid var(--line);
   position: relative;
 }
@@ -1865,9 +1915,9 @@ a:hover {
 
 .player {
   background: var(--media);
-  border-radius: var(--r-m);
+  border-radius: var(--r-s);
   overflow: hidden;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   box-shadow: none;
   max-width: 300px;
 }
@@ -1883,7 +1933,8 @@ a:hover {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: var(--hover);
+  background: var(--inset);
+  border: 1px solid var(--line);
   border-radius: var(--r-s);
 }
 
@@ -2650,7 +2701,7 @@ a:hover {
   position: relative;
   border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--hover);
+  background: var(--media);
   overflow: hidden;
 }
 
@@ -3048,15 +3099,13 @@ a:hover {
 
 .take-strip {
   flex: none;
-  padding: 14px var(--pad);
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  padding: var(--s3) var(--s4) 0;
 }
 
 .take-strip__row {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   overflow-x: auto;
   padding-bottom: 2px;
 }
@@ -3069,7 +3118,14 @@ a:hover {
 
 .take-strip__new {
   flex: none;
-  align-self: center;
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+
+.take-strip__new:hover {
+  background: var(--raised);
+  color: var(--text);
 }
 
 .take-strip__error {
@@ -3082,17 +3138,15 @@ a:hover {
   flex: none;
   display: flex;
   align-items: stretch;
-  min-width: 132px;
-  border-radius: var(--r-m);
-  background: var(--raised);
+  border-radius: var(--r-s);
+  background: transparent;
   border: 1px solid var(--line);
   position: relative;
 }
 
-/* The elevated-surface + stronger-border selection state. Deliberately no
-   accent anywhere in this rule. */
+/* Selected take: raised fill + stronger border (mockup .take.on). */
 .take-chip--selected {
-  background: var(--hover);
+  background: var(--raised);
   border-color: var(--line-strong);
   box-shadow: none;
 }
@@ -3103,57 +3157,68 @@ a:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
-  padding: 10px 26px 10px 14px;
+  gap: 2px;
+  padding: 6px 26px 6px 12px;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--muted);
   cursor: pointer;
   text-align: left;
   border-radius: inherit;
+}
+
+.take-chip--selected .take-chip__main {
+  color: var(--text);
 }
 
 .take-chip__label {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 220px;
 }
 
+/* Small in-chip badge ("current"/"done" style tags in the mockup take
+   chips: 18px tall, 10px text). */
 .take-chip__current {
   flex-shrink: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--faint);
-  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  background: var(--tint);
   border-radius: var(--r-s);
-  padding: 1px 7px;
+  padding: 0 6px;
 }
 
 .take-chip__meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
-  color: var(--faint);
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .take-chip__rename {
   flex: 1;
   min-width: 0;
-  margin: 8px 26px 8px 14px;
-  min-height: 30px;
+  margin: 6px 26px 6px 12px;
+  height: 28px;
   padding: 0 8px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
-  background: var(--hover);
-  border: 1px solid var(--line-strong);
+  background: var(--inset);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-s);
 }
 
@@ -3184,7 +3249,7 @@ a:hover {
   gap: 8px;
   padding: 12px 14px;
   min-width: 200px;
-  border-color: color-mix(in srgb, var(--failed) 34%, transparent);
+  border-color: var(--failed-line);
 }
 
 .take-chip--confirm p {
@@ -3208,14 +3273,10 @@ a:hover {
 .take-panel-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 9, 7, 0.4);
+  background: var(--scrim);
   z-index: 40;
   display: flex;
   justify-content: flex-end;
-}
-
-[data-theme="day"] .take-panel-overlay {
-  background: rgba(32, 28, 20, 0.28);
 }
 
 .take-panel {
@@ -3240,8 +3301,10 @@ a:hover {
 }
 
 .take-panel__title {
-  font-family: var(--font-heading);
-  font-size: 24px;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
   margin: 2px 0 0;
 }
 
@@ -3293,7 +3356,7 @@ a:hover {
   flex: none;
   padding: 14px var(--pad);
   border-top: 1px solid var(--line);
-  background: var(--raised);
+  background: var(--inset);
 }
 
 .take-panel__preview p {
@@ -4490,8 +4553,8 @@ a:hover {
   padding: 10px 16px;
   border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--bg);
-  font-size: 12.5px;
+  background: var(--inset);
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -4525,8 +4588,8 @@ a:hover {
 .artifact-fields__row dd {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -4538,11 +4601,11 @@ a:hover {
   padding: 14px 16px;
   border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 20px;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 320px;
@@ -4571,7 +4634,7 @@ a:hover {
   padding: 12px 16px;
   border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--raised);
+  background: transparent;
 }
 
 .artifact-card__num {
@@ -4597,8 +4660,8 @@ a:hover {
 
 .artifact-card__body p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .artifact-card__meta {
@@ -4639,7 +4702,7 @@ a:hover {
 .artifact-disclosure {
   border: 1px solid var(--line);
   border-radius: var(--r-s);
-  background: var(--raised);
+  background: var(--inset);
 }
 
 .artifact-disclosure > summary {
@@ -4945,7 +5008,7 @@ a:hover {
   margin-top: 14px;
   border: 1px solid var(--line);
   border-radius: var(--r-s);
-  background: var(--bg);
+  background: var(--inset);
   overflow: hidden;
 }
 
