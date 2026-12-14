@@ -47,7 +47,7 @@ export default function Transport({ events, projects, jobs, onCancel, onOpen }: 
   if (!connected) {
     return (
       <div className="transport transport--offline">
-        <span className="dot pulse" style={{ background: "var(--dim)" }} aria-hidden="true" />
+        <span className="dot pulse" style={{ background: "var(--faint)" }} aria-hidden="true" />
         <span className="transport__label">Reconnecting to the render service…</span>
       </div>
     );
@@ -143,7 +143,7 @@ export default function Transport({ events, projects, jobs, onCancel, onOpen }: 
     return (
       <div className="transport transport--failed">
         <TransportThumb projectId={failure.project_id} />
-        <span className="dot" style={{ background: "var(--bad)" }} aria-hidden="true" />
+        <span className="dot" style={{ background: "var(--failed)" }} aria-hidden="true" />
         <button type="button" className="transport__open" onClick={() => onOpen(failure.project_id)}>
           <span className="transport__label">Render failed — “{title}”</span>
           <span className="transport__detail">{failure.message}</span>
@@ -157,7 +157,7 @@ export default function Transport({ events, projects, jobs, onCancel, onOpen }: 
     return (
       <div className="transport transport--cancelled">
         <TransportThumb projectId={cancelled.project_id} />
-        <span className="dot" style={{ background: "var(--dim)" }} aria-hidden="true" />
+        <span className="dot" style={{ background: "var(--faint)" }} aria-hidden="true" />
         <button type="button" className="transport__open" onClick={() => onOpen(cancelled.project_id)}>
           <span className="transport__label">Render cancelled — “{title}”</span>
           <span className="transport__detail">Nothing was overwritten.</span>
@@ -171,7 +171,7 @@ export default function Transport({ events, projects, jobs, onCancel, onOpen }: 
     return (
       <div className="transport transport--finished">
         <TransportThumb projectId={finished.project_id} />
-        <span className="dot" style={{ background: "var(--sage)" }} aria-hidden="true" />
+        <span className="dot" style={{ background: "var(--done)" }} aria-hidden="true" />
         <button type="button" className="transport__open" onClick={() => onOpen(finished.project_id)}>
           <span className="transport__label">Render finished — “{title}”</span>
           <span className="transport__detail">{finished.output}</span>
