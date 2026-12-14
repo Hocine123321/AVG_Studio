@@ -232,7 +232,7 @@ function QueuedRow({ project, position, onOpen, onCancel }: QueuedRowProps) {
           {project.title}
         </span>
         <p className="hero__meta job-row__meta">
-          <span className="chip chip--amber">Queued · {ordinal(position)}</span>
+          <span className="chip">Queued · {ordinal(position)}</span>
         </p>
       </button>
       <button type="button" className="btn btn--sm btn--ghost" onClick={() => onCancel(project.id)}>

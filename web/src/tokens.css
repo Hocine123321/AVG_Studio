@@ -11,10 +11,10 @@
  * [data-palette] have the same specificity, so a plain [data-palette]
  * block placed before :root would lose to it.
  *
- * Legacy Organic Night names (--canvas, --surface, --sage, --bad, ...) are
+ * Legacy Organic Night names (--bg, --raised, --done, --failed, ...) are
  * aliased to the new tokens further down, so existing rules pick up the new
  * look before each component is restyled. Remove an alias once nothing
- * references it (`grep -- --sage web/src/tokens.css` and friends).
+ * references it (`grep -- --done web/src/tokens.css` and friends).
  */
 
 /* ── Font Faces ─────────────────────────────────────────────
@@ -245,35 +245,6 @@ html[data-palette="daylight"] {
   --dur-fast: 150ms;
 }
 
-/* Compatibility aliases for the Organic Night token names still used by
- * rules in this file. They resolve per palette automatically. Remove an
- * alias once nothing references it. */
-:root {
-  --canvas: var(--bg);
-  --surface: var(--raised);
-  --surface-2: var(--hover);
-  --line-2: var(--line-strong);
-  --dim: var(--faint);
-  --accent-soft: var(--accent-hover);
-  --accent-deep: var(--accent-bg);
-  --sage: var(--done);
-  --sage-deep: var(--done-bg);
-  --bad: var(--failed);
-  --bad-deep: var(--failed-bg);
-
-  --radius-sm: var(--r-s);
-  --radius: var(--r-m);
-  --radius-md: var(--r-m);
-  --radius-lg: var(--r-m);
-  --radius-xl: var(--r-m);
-
-  /* Flat design: no drop shadows */
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
-  --top-sheen: none;
-}
-
 [data-density="tight"] {
   --pad: 15px;
   --gap: 10px;
@@ -295,11 +266,12 @@ body,
 
 body {
   margin: 0;
-  background: var(--canvas);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -308,14 +280,24 @@ h2,
 h3,
 h4 {
   font-family: var(--font-heading);
-  font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
-button {
+h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+button,
+input,
+select,
+textarea {
   font-family: var(--font-body);
+  font-size: inherit;
+  color: inherit;
 }
 
 img {
@@ -324,13 +306,12 @@ img {
 }
 
 a {
-  color: var(--accent);
+  color: var(--text);
   text-decoration: none;
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--accent-soft);
   text-decoration: underline;
 }
 
@@ -347,10 +328,8 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Cascadia is gone. Figtree's tabular figures carry every timecode,
-   percentage, duration and byte count — the data reads as part of the
-   design instead of as a terminal pasted into it. Class name kept so no
-   caller has to change. */
+/* Inter's tabular figures carry every timecode, percentage, duration and
+   byte count without jitter. Class name kept so no caller has to change. */
 .mono {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -361,43 +340,52 @@ a:hover {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line);
+  font-size: 12px;
   color: var(--muted);
   background: transparent;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
+.chip b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Warning / needs-review uses --warn, never the accent (SPEC §3.2). This
+   class carried the old terracotta "amber" role; running states use
+   .chip--accent instead, queued states stay neutral (§4.6). */
 .chip--amber {
   border-color: transparent;
-  background: var(--accent-deep);
-  color: var(--accent-soft);
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .chip--ok {
   border-color: transparent;
-  background: var(--sage-deep);
-  color: var(--sage);
+  background: var(--done-bg);
+  color: var(--done);
 }
 
 .chip--bad {
   border-color: transparent;
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
-/* An AI's opinion, not a measurement or the user's own action - so it gets
-   neither `chip--ok`'s "proven" fill nor `chip--amber`'s "you did this"
-   fill. The accent as identity, on an outline, per `tokens.css`'s own
-   header: present, but visibly the lightest-weight of the four. */
+/* Running / accent badge (SPEC §4.6): accent fill at 10%, accent text.
+   Also the Live List's "suggested" provenance chip: an AI's opinion, not a
+   measurement or the user's own action, so it stays the lightest-weight
+   of the status fills. */
 .chip--accent {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background: transparent;
-  color: var(--accent-soft);
+  border-color: transparent;
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 /* A `.chip` that is also a filter toggle - the Live List's provenance
@@ -409,82 +397,107 @@ a:hover {
 }
 
 .chip--toggle:hover {
-  border-color: var(--line-2);
+  border-color: var(--line-strong);
   color: var(--text);
 }
 
 .chip--toggle-on {
-  border-color: transparent;
-  background: var(--accent-deep);
-  color: var(--accent-soft);
+  background: var(--accent-bg);
+  border-color: var(--accent-line);
+  color: var(--accent);
 }
 
+/* Buttons (SPEC §4.3): secondary is the default raised fill; primary is the
+   single filled accent action per view; ghost is bare until hovered. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: var(--font-heading);
-  font-size: 13.5px;
-  line-height: 1.2;
-  min-height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
   color: var(--text);
-  background: transparent;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.16s, border-color 0.16s, color 0.16s;
+  transition: background calc(0.15s * var(--motion-scale));
 }
 
 .btn:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--hover);
 }
 
 .btn:active {
-  background: color-mix(in srgb, var(--text) 14%, transparent);
+  background: var(--hover);
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: var(--raised);
 }
 
 .btn--primary {
   background: var(--accent);
   border-color: transparent;
-  color: var(--canvas);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 .btn--primary:hover {
-  background: var(--accent-soft);
+  background: var(--accent-hover);
 }
 
 .btn--primary:active {
-  background: var(--accent-soft);
-  filter: brightness(0.92);
+  background: var(--accent-hover);
+}
+
+.btn--primary:disabled:hover {
+  background: var(--accent);
 }
 
 .btn--ghost {
+  background: transparent;
   border-color: transparent;
   color: var(--muted);
 }
 
 .btn--ghost:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.btn--ghost:disabled:hover {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn--danger {
+  color: var(--failed);
+}
+
+.btn--danger:hover {
+  color: var(--failed);
 }
 
 .btn--sm {
-  min-height: 32px;
-  font-size: 12.5px;
-  padding: 0 14px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
@@ -494,9 +507,9 @@ a:hover {
   .pulse {
     animation: avg-pulse calc(1.9s * var(--motion-scale)) ease-in-out infinite;
   }
-  .halo {
-    animation: avg-halo calc(2.2s * var(--motion-scale)) ease-out infinite;
-  }
+  /* `.halo` is retired with the glow it animated (SPEC §3.2: no glows on
+     chrome); it stays as a no-op class so the Studio phase node that still
+     carries it keeps its accent fill without the shadow pulse. */
   .drift {
     animation: avg-drift calc(22s * var(--motion-scale)) ease-in-out infinite;
   }
@@ -514,16 +527,6 @@ a:hover {
   }
 }
 
-@keyframes avg-halo {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 9px transparent;
-  }
-}
-
 @keyframes avg-drift {
   0%,
   100% {
@@ -536,34 +539,32 @@ a:hover {
 
 .lbl {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--muted);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   margin: 0;
 }
 
-/* Soft circular decoration — the system asks for round shapes with air.
-   Purely ornamental, always pointer-events:none. */
+.lbl svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Decorative blobs are removed in the neutral studio look (SPEC §3.2).
+   The elements stay in the DOM where screens still render them, but they
+   paint nothing; screens drop the nodes as they are restyled. */
 .blob {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 
-.blob--accent {
-  background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 68%);
-}
-
-.blob--sage {
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--sage) 12%, transparent), transparent 70%);
-}
-
-/* Every content still goes through this — the system's `.washed` rule. */
+/* Footage is shown as-is: no wash filter (SPEC §3.2). */
 .washed {
-  filter: saturate(0.62) contrast(0.86) brightness(1.05);
+  filter: none;
 }
 
 /* ---- app shell ---- */
@@ -571,7 +572,7 @@ a:hover {
 .app-shell {
   height: 100%;
   display: flex;
-  background: var(--canvas);
+  background: var(--bg);
 }
 
 .app-shell__main {
@@ -642,7 +643,7 @@ a:hover {
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--canvas);
+  background: var(--bg);
   padding: 40px;
 }
 
@@ -661,7 +662,7 @@ a:hover {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
   margin: 0;
 }
 
@@ -684,13 +685,13 @@ a:hover {
 
 .welcome__hint {
   font-size: 13px;
-  color: var(--dim);
+  color: var(--faint);
   margin: -6px 0 0;
 }
 
 .welcome__error {
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
   margin: 0;
 }
 
@@ -731,9 +732,9 @@ a:hover {
   width: 38px;
   height: 38px;
   padding: 0;
-  border-radius: 14px;
+  border-radius: var(--r-s);
   background: var(--accent);
-  color: var(--canvas);
+  color: var(--bg);
   display: grid;
   place-items: center;
   font-family: var(--font-heading);
@@ -745,7 +746,7 @@ a:hover {
 }
 
 .rail__logo:hover {
-  background: var(--accent-soft);
+  background: var(--accent-hover);
 }
 
 /* The Quick panel's own open/close toggle (Slice 18 spec §1) - rendered at
@@ -765,13 +766,13 @@ a:hover {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  color: var(--dim);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--faint);
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
   transition: color calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale));
 }
 
@@ -791,10 +792,10 @@ a:hover {
 .rail__item {
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  color: var(--dim);
+  color: var(--faint);
   position: relative;
   border: 0;
   background: transparent;
@@ -814,7 +815,7 @@ a:hover {
 
 .rail__item--on {
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .rail__item--on::before {
@@ -857,7 +858,7 @@ a:hover {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
   margin-bottom: 6px;
 }
 
@@ -870,7 +871,7 @@ a:hover {
 
 .home__count {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -892,13 +893,13 @@ a:hover {
   font-size: 13.5px;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
 }
 
 .home__search::placeholder {
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .home__search:hover {
@@ -935,13 +936,13 @@ a:hover {
   display: grid;
   grid-template-columns: 200px 1fr;
   gap: 24px;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-xl);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
   padding: 20px;
   position: relative;
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
 }
 
 .hero::before {
@@ -949,16 +950,16 @@ a:hover {
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: var(--top-sheen);
+  background: none;
 }
 
 .hero__frame {
   position: relative;
-  border-radius: var(--radius);
+  border-radius: var(--r-m);
   overflow: hidden;
   aspect-ratio: 9 / 16;
   max-height: 250px;
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .hero__frame img {
@@ -970,7 +971,7 @@ a:hover {
 .hero__frame--empty {
   display: grid;
   place-items: center;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .hero__info {
@@ -996,7 +997,7 @@ a:hover {
   flex-wrap: wrap;
   margin: 0;
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1030,17 +1031,17 @@ a:hover {
 }
 
 .track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tint-2);
   overflow: hidden;
 }
 
 .track__fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: 2px;
+  background: var(--accent);
   transition: width 0.3s linear;
 }
 
@@ -1085,11 +1086,11 @@ a:hover {
   grid-template-columns: 54px 1fr auto;
   align-items: center;
   gap: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-lg);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
   padding: 12px 14px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 /* A queued job has not started: it is waiting for a slot, which is an
@@ -1098,7 +1099,7 @@ a:hover {
    progress track at all, because a job with no thread has no progress to
    report and a 0% bar would imply it had begun and stalled. */
 .job-row--queued {
-  background: var(--surface-2);
+  background: var(--hover);
   border-style: dashed;
   box-shadow: none;
 }
@@ -1107,9 +1108,9 @@ a:hover {
   position: relative;
   width: 54px;
   aspect-ratio: 1;
-  border-radius: var(--radius);
+  border-radius: var(--r-m);
   overflow: hidden;
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .job-row__thumb img {
@@ -1121,7 +1122,7 @@ a:hover {
 .job-row__thumb--empty {
   display: grid;
   place-items: center;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* A button, because the whole row opens the project - but it must not look
@@ -1175,19 +1176,19 @@ a:hover {
 }
 
 .project-card {
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-m);
   overflow: hidden;
-  background: var(--surface);
+  background: var(--raised);
   border: 1px solid var(--line);
   position: relative;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transition: transform calc(0.18s * var(--motion-scale)), box-shadow calc(0.18s * var(--motion-scale));
 }
 
 .project-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
 }
 
 .project-card__thumb {
@@ -1197,7 +1198,7 @@ a:hover {
      cropping a widescreen frame into a portrait card misrepresents the
      video the card stands for. */
   aspect-ratio: 9 / 16;
-  background: var(--surface-2);
+  background: var(--hover);
   overflow: hidden;
 }
 
@@ -1210,8 +1211,8 @@ a:hover {
 .project-card__thumb--empty {
   display: grid;
   place-items: center;
-  color: var(--dim);
-  background: linear-gradient(158deg, var(--surface-2), var(--canvas));
+  color: var(--faint);
+  background: linear-gradient(158deg, var(--hover), var(--bg));
 }
 
 .project-card__noimg {
@@ -1219,7 +1220,7 @@ a:hover {
   padding: 0 18px;
   text-align: center;
   font-size: 13px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .project-card__scrim {
@@ -1242,25 +1243,25 @@ a:hover {
 }
 
 .pill {
-  border-radius: 999px;
+  border-radius: var(--r-s);
   padding: 3px 10px;
   font-size: 10.5px;
   letter-spacing: 0.03em;
-  background: rgba(14, 12, 10, 0.62);
-  color: #e6dcc9;
+  background: var(--media-tag);
+  color: var(--on-media);
   backdrop-filter: blur(6px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .pill--ok {
-  background: color-mix(in srgb, var(--sage) 88%, transparent);
-  color: #22271a;
+  background: color-mix(in srgb, var(--done) 88%, transparent);
+  color: #ffffff;
 }
 
 .pill--bad {
-  background: color-mix(in srgb, var(--bad) 90%, transparent);
-  color: #241110;
+  background: color-mix(in srgb, var(--failed) 90%, transparent);
+  color: #ffffff;
 }
 
 .pill--amber {
@@ -1333,9 +1334,9 @@ a:hover {
   min-height: 32px;
   font-size: 12px;
   padding: 0 10px;
-  background: rgba(14, 12, 10, 0.72);
-  border-color: rgba(242, 235, 221, 0.24);
-  color: #f2ebdd;
+  background: var(--media-tag);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: var(--on-media);
   backdrop-filter: blur(8px);
 }
 
@@ -1366,7 +1367,7 @@ a:hover {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -1384,7 +1385,7 @@ a:hover {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
   margin-bottom: 3px;
 }
 
@@ -1413,9 +1414,9 @@ a:hover {
 }
 
 .studio__banner--bad {
-  background: var(--bad-deep);
-  color: var(--bad);
-  border-bottom-color: color-mix(in srgb, var(--bad) 34%, transparent);
+  background: var(--failed-bg);
+  color: var(--failed);
+  border-bottom-color: color-mix(in srgb, var(--failed) 34%, transparent);
 }
 
 .studio__banner--muted {
@@ -1454,7 +1455,7 @@ a:hover {
   bottom: 14px;
   width: 2px;
   border-radius: 2px;
-  background: var(--line-2);
+  background: var(--line-strong);
 }
 
 .phase-row {
@@ -1466,10 +1467,10 @@ a:hover {
   padding: 0 14px 0 0;
   border: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--faint);
   cursor: pointer;
   text-align: left;
-  border-radius: 999px 0 0 999px;
+  border-radius: var(--r-s) 0 0 var(--r-s);
   position: relative;
 }
 
@@ -1490,12 +1491,12 @@ a:hover {
 }
 
 .phase-row--failed {
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .phase-row--selected {
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .phase-row__node {
@@ -1505,7 +1506,7 @@ a:hover {
   flex: none;
   display: grid;
   place-items: center;
-  border: 2px solid var(--line-2);
+  border: 2px solid var(--line-strong);
   background: transparent;
   box-shadow: 0 0 0 5px var(--panel);
 }
@@ -1519,17 +1520,17 @@ a:hover {
 }
 
 .phase-row--done .phase-row__node {
-  border-color: var(--sage);
-  background: var(--sage-deep);
+  border-color: var(--done);
+  background: var(--done-bg);
 }
 
 .phase-row--done .phase-row__node::after {
-  background: var(--sage);
+  background: var(--done);
 }
 
 .phase-row--running .phase-row__node {
   border-color: var(--accent);
-  background: var(--accent-deep);
+  background: var(--accent-bg);
 }
 
 .phase-row--running .phase-row__node::after {
@@ -1537,21 +1538,21 @@ a:hover {
 }
 
 .phase-row--failed .phase-row__node {
-  border-color: var(--bad);
-  background: var(--bad-deep);
+  border-color: var(--failed);
+  background: var(--failed-bg);
 }
 
 .phase-row--failed .phase-row__node::after {
-  background: var(--bad);
+  background: var(--failed);
 }
 
 .phase-row--partial .phase-row__node {
-  border-color: var(--sage);
-  background: conic-gradient(var(--sage-deep) 0 180deg, transparent 180deg 360deg);
+  border-color: var(--done);
+  background: conic-gradient(var(--done-bg) 0 180deg, transparent 180deg 360deg);
 }
 
 .phase-row--partial .phase-row__node::after {
-  background: var(--sage);
+  background: var(--done);
 }
 
 .phase-row__name {
@@ -1568,17 +1569,17 @@ a:hover {
 
 .phase-row__sub {
   font-size: 10px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
   padding: 0 5px;
   line-height: 1.5;
 }
 
 .phase-row__dur {
   font-size: 11.5px;
-  color: var(--dim);
+  color: var(--faint);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -1593,14 +1594,14 @@ a:hover {
   margin: 0 0 18px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  /* Was `var(--radius-md)` - never defined anywhere in :root (confirmed:
+  /* Was `var(--r-m)` - never defined anywhere in :root (confirmed:
      grepped every --radius* definition), so this rendered with square
      corners the whole time, silently, since an undefined custom property
      with no fallback just makes border-radius fall back to its own
      initial value (0) rather than erroring. --radius-sm matches the
      scale of other compact nested panels (e.g. .media-player, Slice 27). */
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  background: var(--raised);
 }
 
 .subphase__row {
@@ -1616,11 +1617,11 @@ a:hover {
 }
 
 .subphase__row .dot--done {
-  background: var(--sage);
+  background: var(--done);
 }
 
 .subphase__row .dot--failed {
-  background: var(--bad);
+  background: var(--failed);
 }
 
 .subphase__row .dot--running {
@@ -1628,7 +1629,7 @@ a:hover {
 }
 
 .subphase__row .dot--pending {
-  background: var(--dim);
+  background: var(--faint);
 }
 
 /* ---- artifact panel ---- */
@@ -1674,9 +1675,9 @@ a:hover {
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--muted);
-  background: var(--surface);
+  background: var(--raised);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
 }
 
 .artifact-progress__pct {
@@ -1690,16 +1691,16 @@ a:hover {
 
 .artifact-progress__bar {
   height: 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  border-radius: var(--r-s);
+  background: var(--hover);
   overflow: hidden;
   margin: 14px 0 18px;
 }
 
 .artifact-progress__fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: var(--r-s);
+  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
   transition: width 0.3s linear;
 }
 
@@ -1707,9 +1708,9 @@ a:hover {
    taxonomy declares valid — never a bare red row you go log-spelunking from. */
 .artifact-failed {
   max-width: 640px;
-  border-radius: var(--radius-lg);
-  background: var(--bad-deep);
-  border: 1px solid color-mix(in srgb, var(--bad) 34%, transparent);
+  border-radius: var(--r-m);
+  background: var(--failed-bg);
+  border: 1px solid color-mix(in srgb, var(--failed) 34%, transparent);
   padding: 22px 24px;
 }
 
@@ -1720,22 +1721,22 @@ a:hover {
   margin-bottom: 12px;
   font-family: var(--font-heading);
   font-size: 19px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .artifact-failed__icon {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--bad) 22%, transparent);
-  color: var(--bad);
+  background: color-mix(in srgb, var(--failed) 22%, transparent);
+  color: var(--failed);
   display: grid;
   place-items: center;
   flex: none;
 }
 
 .artifact-failed__detail {
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   background: rgba(0, 0, 0, 0.22);
   padding: 11px 15px;
   font-size: 12.5px;
@@ -1758,8 +1759,8 @@ a:hover {
 }
 
 .artifact-summary {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--raised);
   border: 1px solid var(--line);
   padding: 20px 22px;
 }
@@ -1777,8 +1778,8 @@ a:hover {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--sage-deep);
-  color: var(--sage);
+  background: var(--done-bg);
+  color: var(--done);
   display: grid;
   place-items: center;
   flex: none;
@@ -1792,7 +1793,7 @@ a:hover {
 }
 
 .artifact-summary__grid dt {
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .artifact-summary__grid dd {
@@ -1812,9 +1813,9 @@ a:hover {
 
 .shot {
   aspect-ratio: 9 / 16;
-  border-radius: var(--radius);
+  border-radius: var(--r-m);
   overflow: hidden;
-  background: var(--surface-2);
+  background: var(--hover);
   border: 1px solid var(--line);
   position: relative;
 }
@@ -1831,18 +1832,18 @@ a:hover {
   gap: 7px;
   margin-top: 8px;
   font-size: 11.5px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
 /* ---- player ---- */
 
 .player {
-  background: #0d0b09;
-  border-radius: var(--radius-lg);
+  background: var(--media);
+  border-radius: var(--r-m);
   overflow: hidden;
-  border: 1px solid var(--line-2);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
   max-width: 300px;
 }
 
@@ -1857,8 +1858,8 @@ a:hover {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: var(--surface-2);
-  border-radius: var(--radius-sm);
+  background: var(--hover);
+  border-radius: var(--r-s);
 }
 
 .media-player--voice {
@@ -1897,7 +1898,7 @@ a:hover {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: var(--line-2);
+  background: var(--line-strong);
   outline-offset: 4px;
 }
 
@@ -1921,7 +1922,7 @@ a:hover {
 
 .media-player__error {
   font-size: 12px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* ---- transport ---- */
@@ -1940,10 +1941,10 @@ a:hover {
 .transport__thumb {
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: var(--r-s);
   overflow: hidden;
   flex-shrink: 0;
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .transport__thumb img {
@@ -1975,7 +1976,7 @@ a:hover {
 
 .transport__detail {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1989,15 +1990,15 @@ a:hover {
   width: 190px;
   flex-shrink: 0;
   height: 6px;
-  background: var(--surface-2);
-  border-radius: 999px;
+  background: var(--hover);
+  border-radius: var(--r-s);
   overflow: hidden;
 }
 
 .transport__bar-fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: var(--r-s);
+  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
   transition: width 0.3s linear;
 }
 
@@ -2013,7 +2014,7 @@ a:hover {
 }
 
 .transport--failed .transport__label {
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* A cancel was the user's choice, not a crash — never red. */
@@ -2023,7 +2024,7 @@ a:hover {
 }
 
 .transport--finished .transport__label {
-  color: var(--sage);
+  color: var(--done);
 }
 
 /* ---- settings ----
@@ -2062,7 +2063,7 @@ a:hover {
   gap: 14px;
   position: sticky;
   top: 0;
-  background: var(--canvas);
+  background: var(--bg);
   z-index: 1;
   padding-top: 2px;
   /* A sticky element inside a flex column (.settings__layout) can lose
@@ -2090,44 +2091,63 @@ a:hover {
   font-size: 13.5px;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
 }
 
 .settings__search::placeholder {
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .settings__search:hover {
   border-color: color-mix(in srgb, var(--text) 32%, transparent);
 }
 
-/* Verbatim from docs/reference/organic_night_v2.html:260-262 (Slice 19
-   §1.2's "taken rather than guessed") - the mockup's own bare `.on` class
-   is kept as-is rather than converted to this codebase's usual BEM-ish
-   modifier style. */
+/* Underline tabs (SPEC §4.11): 32px tall, active segment underlined in the
+   accent. Class names kept (.tabstrip/.tabchip/.on) so Settings.tsx and the
+   Quick panel need no markup change. */
 .tabstrip {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
 }
 
 .tabchip {
-  border-radius: 999px;
-  padding: 6px 15px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
   font-size: 13px;
-  border: 1px solid var(--line-2);
+  font-weight: 500;
   background: transparent;
+  border: 0;
   color: var(--muted);
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.tabchip:hover {
+  color: var(--text);
 }
 
 .tabchip.on {
-  border-color: transparent;
-  background: var(--accent-deep);
-  color: var(--accent-soft);
+  color: var(--text);
+}
+
+.tabchip.on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
 }
 
 /* An owned/inherited toggle, not the mockup's own bare `.tabchip`, so it
@@ -2140,7 +2160,7 @@ a:hover {
 
 .settings__scope-label {
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .settings__scope-label--on {
@@ -2168,7 +2188,7 @@ a:hover {
 
 .settings__result-count {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
   margin: 0 0 14px;
 }
 
@@ -2190,8 +2210,8 @@ a:hover {
 }
 
 .settings-group__list {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--raised);
   border: 1px solid var(--line);
   overflow: hidden;
 }
@@ -2282,7 +2302,7 @@ a:hover {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: var(--line-2);
+  background: var(--line-strong);
   outline-offset: 4px;
 }
 
@@ -2352,36 +2372,36 @@ a:hover {
 .field-row__help {
   margin: 3px 0 0;
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--faint);
   line-height: 1.45;
 }
 
 .field-row__blocked {
   margin: 5px 0 0;
   font-size: 12px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* An inherited field's own explanation is informational, not an error -
-   same size/position as `.field-row__blocked`, muted rather than `--bad`. */
+   same size/position as `.field-row__blocked`, muted rather than `--failed`. */
 .field-row__blocked--muted {
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .field-row__scope {
   font-size: 10.5px;
   letter-spacing: 0.02em;
   padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .field-row__scope--none {
   border-color: transparent;
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
 .field-row__dirty-dot {
@@ -2403,21 +2423,25 @@ a:hover {
 
 .field-input,
 .field-select {
-  min-height: 38px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
+  background: var(--inset);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
   width: 220px;
   max-width: 100%;
 }
 
+.field-input::placeholder {
+  color: var(--muted);
+}
+
 .field-input:hover,
 .field-select:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+  border-color: var(--line-input);
 }
 
 .field-input:disabled,
@@ -2431,39 +2455,40 @@ a:hover {
   text-align: right;
 }
 
-/* toggle switch - sage when on ("settled"), never accent */
+/* Toggle switch (SPEC §4.5): 32x20 track; on = accent track, on-accent
+   knob. The old sage "settled" on-state becomes the accent. */
 .switch {
-  width: 46px;
-  height: 26px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: var(--surface-2);
+  width: 32px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--line-input);
+  background: var(--raised);
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
-  transition: background 0.16s, border-color 0.16s;
+  transition: background calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale));
 }
 
 .switch__thumb {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--dim);
-  transition: transform 0.16s, background 0.16s;
+  background: var(--muted);
+  transition: transform calc(0.15s * var(--motion-scale)), background calc(0.15s * var(--motion-scale));
 }
 
 .switch--on {
-  background: var(--sage-deep);
+  background: var(--accent);
   border-color: transparent;
 }
 
 .switch--on .switch__thumb {
-  transform: translateX(20px);
-  background: var(--sage);
+  transform: translateX(12px);
+  background: var(--on-accent);
 }
 
 .switch:disabled {
@@ -2481,19 +2506,22 @@ a:hover {
 }
 
 .secret-field__status {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
   font-size: 11px;
-  letter-spacing: 0.04em;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  font-weight: 600;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .secret-field__status--set {
   border-color: transparent;
-  background: var(--sage-deep);
-  color: var(--sage);
+  background: var(--done-bg);
+  color: var(--done);
 }
 
 .secret-field__input {
@@ -2504,7 +2532,7 @@ a:hover {
   flex-basis: 100%;
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--bad);
+  color: var(--failed);
   text-align: right;
 }
 
@@ -2525,7 +2553,7 @@ a:hover {
 
 .settings__dirty-note {
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--faint);
   margin-right: auto;
 }
 
@@ -2533,7 +2561,7 @@ a:hover {
   flex-basis: 100%;
   margin: 0 0 4px;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* ---- models & cost overview (Settings) ----
@@ -2551,8 +2579,8 @@ a:hover {
   align-items: center;
   gap: 26px;
   flex-wrap: wrap;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--raised);
   border: 1px solid var(--line);
   padding: 18px 22px;
   margin-bottom: 16px;
@@ -2570,7 +2598,7 @@ a:hover {
   margin-left: auto;
   max-width: 34ch;
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* ---- Live Preview (Slice 14) ----
@@ -2590,14 +2618,14 @@ a:hover {
 .preview-panel__empty {
   margin: 0;
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .preview-frame {
   position: relative;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--hover);
   overflow: hidden;
 }
 
@@ -2699,7 +2727,7 @@ a:hover {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
   padding: 0 14px 9px 0;
   white-space: nowrap;
 }
@@ -2712,7 +2740,7 @@ a:hover {
 }
 
 .models__inherited {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2739,7 +2767,7 @@ a:hover {
 .channels__error {
   margin: 0 0 14px;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .channel-grid {
@@ -2750,15 +2778,15 @@ a:hover {
 }
 
 .channel-card {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--raised);
   border: 1px solid var(--line);
   padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .channel-card--active {
-  border-color: color-mix(in srgb, var(--sage) 46%, var(--line));
+  border-color: color-mix(in srgb, var(--done) 46%, var(--line));
 }
 
 .channel-card__head {
@@ -2790,7 +2818,7 @@ a:hover {
   margin: 0 0 16px;
   font-size: 11.5px;
   letter-spacing: 0.02em;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2803,13 +2831,13 @@ a:hover {
 .channel-card__confirm p {
   margin: 0 0 14px;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
   line-height: 1.5;
 }
 
 .channel-card--form {
   border-style: dashed;
-  border-color: var(--line-2);
+  border-color: var(--line-strong);
   background: transparent;
   box-shadow: none;
 }
@@ -2826,11 +2854,11 @@ a:hover {
 
 .btn--danger {
   border-color: transparent;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .btn--danger:hover {
-  background: var(--bad-deep);
+  background: var(--failed-bg);
 }
 
 /* ---- create (new video) ----
@@ -2863,14 +2891,14 @@ a:hover {
   line-height: 1.5;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-lg);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
   resize: vertical;
 }
 
 .create__topic::placeholder {
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .create__topic:hover {
@@ -2889,9 +2917,9 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-strong);
   background: transparent;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   padding: 5px 8px 5px 15px;
   cursor: pointer;
 }
@@ -2912,7 +2940,7 @@ a:hover {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .create-chip__select {
@@ -2922,20 +2950,20 @@ a:hover {
   font: inherit;
   font-size: 13px;
   padding: 4px 20px 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   cursor: pointer;
 }
 
 .create__note {
   margin: 10px 0 0;
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .create__error {
   margin: 16px 0 0;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .create__actions {
@@ -2982,7 +3010,7 @@ a:hover {
 
 .take-strip__loading {
   font-size: 13px;
-  color: var(--dim);
+  color: var(--faint);
   padding: 8px 4px;
 }
 
@@ -2994,7 +3022,7 @@ a:hover {
 .take-strip__error {
   margin: 10px 0 0;
   font-size: 12.5px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .take-chip {
@@ -3002,8 +3030,8 @@ a:hover {
   display: flex;
   align-items: stretch;
   min-width: 132px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--raised);
   border: 1px solid var(--line);
   position: relative;
 }
@@ -3011,9 +3039,9 @@ a:hover {
 /* The elevated-surface + stronger-border selection state. Deliberately no
    accent anywhere in this rule. */
 .take-chip--selected {
-  background: var(--surface-2);
-  border-color: var(--line-2);
-  box-shadow: var(--shadow-sm);
+  background: var(--hover);
+  border-color: var(--line-strong);
+  box-shadow: none;
 }
 
 .take-chip__main {
@@ -3048,9 +3076,9 @@ a:hover {
   font-size: 9.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--dim);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  color: var(--faint);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
   padding: 1px 7px;
 }
 
@@ -3059,7 +3087,7 @@ a:hover {
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .take-chip__rename {
@@ -3071,9 +3099,9 @@ a:hover {
   font: inherit;
   font-size: 13.5px;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
+  background: var(--hover);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
 }
 
 .take-chip__delete {
@@ -3085,7 +3113,7 @@ a:hover {
   border-radius: 50%;
   border: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--faint);
   font-size: 14px;
   line-height: 1;
   display: grid;
@@ -3094,8 +3122,8 @@ a:hover {
 }
 
 .take-chip__delete:hover {
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
 .take-chip--confirm {
@@ -3103,13 +3131,13 @@ a:hover {
   gap: 8px;
   padding: 12px 14px;
   min-width: 200px;
-  border-color: color-mix(in srgb, var(--bad) 34%, transparent);
+  border-color: color-mix(in srgb, var(--failed) 34%, transparent);
 }
 
 .take-chip--confirm p {
   margin: 0;
   font-size: 12.5px;
-  color: var(--bad);
+  color: var(--failed);
   line-height: 1.4;
 }
 
@@ -3141,8 +3169,8 @@ a:hover {
   width: min(460px, 92vw);
   height: 100%;
   background: var(--panel);
-  border-left: 1px solid var(--line-2);
-  box-shadow: var(--shadow-lg);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -3169,7 +3197,7 @@ a:hover {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--muted);
   font-size: 16px;
@@ -3204,7 +3232,7 @@ a:hover {
 .take-panel__warning {
   margin: 0 0 16px;
   font-size: 12.5px;
-  color: var(--bad);
+  color: var(--failed);
   line-height: 1.5;
 }
 
@@ -3212,7 +3240,7 @@ a:hover {
   flex: none;
   padding: 14px var(--pad);
   border-top: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
 }
 
 .take-panel__preview p {
@@ -3238,11 +3266,11 @@ a:hover {
 }
 
 .take-panel__hint {
-  color: var(--dim) !important;
+  color: var(--faint) !important;
 }
 
 .take-panel__error {
-  color: var(--bad) !important;
+  color: var(--failed) !important;
 }
 
 .take-panel__footer {
@@ -3320,25 +3348,25 @@ a:hover {
   transform: translateX(-50%);
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: var(--r-xs);
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--canvas) 72%, transparent);
-  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  border: 1px solid var(--line-strong);
   pointer-events: none;
 }
 
 .select-dot--on .select-dot__badge {
-  border-color: var(--sage);
-  background: var(--sage-deep);
+  border-color: var(--done);
+  background: var(--done-bg);
 }
 
 .select-dot__badge::after {
   content: "";
   width: 11px;
   height: 6px;
-  border-left: 2px solid var(--canvas);
-  border-bottom: 2px solid var(--canvas);
+  border-left: 2px solid var(--bg);
+  border-bottom: 2px solid var(--bg);
   transform: rotate(-45deg) translate(1px, -1px);
   opacity: 0;
   transition: opacity 0.12s;
@@ -3370,14 +3398,19 @@ a:hover {
 /* The "Archived (n)" toggle when it is on. Sage, not terracotta: this is a
    settled state, and Home's one filled action lives on the cards. */
 .btn--on {
-  border-color: var(--sage);
-  color: var(--sage);
+  background: var(--accent-bg);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.btn--on:hover {
+  background: var(--accent-bg);
 }
 
 /* ---- components table (Settings) ---- */
 
 .health--bad {
-  color: var(--bad) !important;
+  color: var(--failed) !important;
 }
 
 /* The only column here that can carry a long string (an absolute ffmpeg
@@ -3398,8 +3431,8 @@ a:hover {
 
 .rail__item--mini {
   height: 28px;
-  border-radius: 999px;
-  color: var(--dim);
+  border-radius: var(--r-s);
+  color: var(--faint);
 }
 
 .rail__item--mini svg {
@@ -3421,25 +3454,26 @@ a:hover {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
+  height: 32px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-2);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-input);
+  background: var(--inset);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s, background 0.16s;
+  transition: border-color calc(0.15s * var(--motion-scale)), background calc(0.15s * var(--motion-scale));
 }
 
 .sel__button:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--line-input);
+  background: var(--raised);
 }
 
 .sel__button:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -3482,10 +3516,10 @@ a:hover {
   list-style: none;
   max-height: 260px;
   overflow-y: auto;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   background: var(--panel);
-  box-shadow: var(--shadow-lg);
+  box-shadow: none;
   animation: sel-in 0.13s ease-out;
 }
 
@@ -3498,8 +3532,8 @@ a:hover {
 
 .sel__option {
   padding: 7px 10px;
-  border-radius: 9px;
-  font-size: 13.5px;
+  border-radius: var(--r-s);
+  font-size: 13px;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
@@ -3510,12 +3544,12 @@ a:hover {
 /* Keyboard and mouse share one "active" row, so arrowing and hovering never
    disagree about which option is about to be chosen. */
 .sel__option--active {
-  background: var(--surface-2);
+  background: var(--raised);
   color: var(--text);
 }
 
 .sel__option--on {
-  color: var(--sage);
+  color: var(--accent);
 }
 
 /* ---- transitions ----
@@ -3577,15 +3611,15 @@ a:hover {
 }
 
 .health-stage {
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-m);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
   padding: 18px 22px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .health-stage--bad {
-  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  border-color: color-mix(in srgb, var(--failed) 45%, transparent);
 }
 
 .health-stage__head {
@@ -3611,18 +3645,18 @@ a:hover {
   width: 30px;
   height: 30px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  background: var(--surface-2);
+  background: var(--hover);
   color: var(--muted);
   font-family: var(--font-heading);
   font-size: 14px;
 }
 
 .health-stage--bad .health-stage__num {
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
 .health-stage__title {
@@ -3635,7 +3669,7 @@ a:hover {
   display: block;
   margin: 2px 0 0;
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* Same rotate-the-svg-on-.is-open pattern as .statuspill__chevron. Not a
@@ -3689,11 +3723,11 @@ a:hover {
 }
 
 .health-check__dot--ok {
-  background: var(--sage);
+  background: var(--done);
 }
 
 .health-check__dot--bad {
-  background: var(--bad);
+  background: var(--failed);
 }
 
 .health-check__name {
@@ -3708,7 +3742,7 @@ a:hover {
 .health-check__detail {
   margin-left: auto;
   padding-left: 16px;
-  color: var(--dim);
+  color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3744,7 +3778,7 @@ a:hover {
   border: 1.5px solid var(--pill);
   background: color-mix(in srgb, var(--pill) 12%, var(--panel));
   color: var(--pill);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   /* Never intercept a click meant for the content behind it - it reports,
      it is not a control, EXCEPT while docked, which overrides this back
      to `auto` below (spec's own "obvious click target" requirement,
@@ -3759,7 +3793,7 @@ a:hover {
 }
 
 .statuspill--ready {
-  --pill: var(--sage);
+  --pill: var(--done);
 }
 
 .statuspill--busy {
@@ -3767,7 +3801,7 @@ a:hover {
 }
 
 .statuspill--error {
-  --pill: var(--bad);
+  --pill: var(--failed);
 }
 
 .statuspill--loading {
@@ -3789,7 +3823,7 @@ a:hover {
    rather than assuming idle never has anything to show. */
 .statuspill--docked {
   width: 14px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   overflow: hidden;
   pointer-events: auto;
   cursor: pointer;
@@ -3832,7 +3866,7 @@ a:hover {
   display: block;
   width: 76px;
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   background: color-mix(in srgb, var(--pill) 24%, transparent);
   overflow: hidden;
 }
@@ -3922,7 +3956,7 @@ a:hover {
 
 /* The resting mark. Same optical weight as the dot it replaces, coloured
    through `--pill` (the custom property each `.statuspill--*` state sets
-   above) rather than a hardcoded `--sage` - `.statuspill--ready` already
+   above) rather than a hardcoded `--done` - `.statuspill--ready` already
    points `--pill` at sage, so hardcoding it here was a second source for
    one colour, the quiet version of the theming defect this file otherwise
    argues against. */
@@ -4041,10 +4075,10 @@ a:hover {
   min-width: 220px;
   max-width: 320px;
   padding: 6px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--r-m);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  box-shadow: none;
   color: var(--text);
   pointer-events: auto;
   animation: statuspill-detail-in calc(0.18s * var(--motion-scale)) ease-out;
@@ -4062,7 +4096,7 @@ a:hover {
   align-items: center;
   gap: 8px;
   padding: 7px 8px;
-  border-radius: calc(var(--radius) - 8px);
+  border-radius: calc(var(--r-m) - 8px);
   font-size: 12.5px;
 }
 
@@ -4071,12 +4105,12 @@ a:hover {
 }
 
 .statuspill-detail__row--sticky.is-failed {
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .statuspill-detail__row--sticky.is-done,
 .statuspill-detail__row--sticky.is-cancelled {
-  color: var(--sage);
+  color: var(--done);
 }
 
 .statuspill-detail__icon {
@@ -4177,18 +4211,18 @@ a:hover {
 }
 
 .ovcard {
-  border-radius: 20px;
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--raised);
   border: 1px solid var(--line);
   padding: 18px 20px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .ovcard__label {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
   margin: 0 0 8px;
 }
 
@@ -4235,7 +4269,7 @@ a:hover {
 }
 
 .ovcard__link:hover {
-  color: var(--accent-soft);
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 
@@ -4255,7 +4289,7 @@ a:hover {
   background: var(--accent);
   display: grid;
   place-items: center;
-  color: var(--canvas);
+  color: var(--bg);
 }
 
 /* ---- recent errors (App Health) ----
@@ -4264,11 +4298,11 @@ a:hover {
 
 .errorlog {
   margin-top: var(--gap);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-m);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
   padding: 18px 22px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .errorlog__head {
@@ -4316,7 +4350,7 @@ a:hover {
 }
 
 .errorlog__meta {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11.5px;
 }
 
@@ -4324,8 +4358,8 @@ a:hover {
   flex-basis: 100%;
   margin: 8px 0 0;
   padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
+  border-radius: var(--r-s);
+  background: var(--bg);
   color: var(--muted);
   font-size: 11.5px;
   line-height: 1.5;
@@ -4341,7 +4375,7 @@ a:hover {
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* ---- scrollbars ----
@@ -4356,7 +4390,7 @@ a:hover {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--line-2) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -4369,8 +4403,8 @@ a:hover {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--line-2);
-  border-radius: 999px;
+  background: var(--line-strong);
+  border-radius: var(--r-s);
   /* Inset via a transparent border so the thumb reads as a thin pill rather
      than filling the whole gutter. */
   border: 3px solid transparent;
@@ -4405,9 +4439,9 @@ a:hover {
   gap: 18px;
   flex-wrap: wrap;
   padding: 10px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--canvas);
+  background: var(--bg);
   font-size: 12.5px;
   color: var(--muted);
 }
@@ -4433,7 +4467,7 @@ a:hover {
 }
 
 .artifact-fields__row dt {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4453,9 +4487,9 @@ a:hover {
 .artifact-prose {
   margin: 8px 0 0;
   padding: 14px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--canvas);
+  background: var(--bg);
   color: var(--text);
   font: inherit;
   font-size: 14px;
@@ -4486,9 +4520,9 @@ a:hover {
   display: flex;
   gap: 14px;
   padding: 12px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
 }
 
 .artifact-card__num {
@@ -4498,9 +4532,9 @@ a:hover {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--canvas);
+  background: var(--bg);
   border: 1px solid var(--line);
-  color: var(--dim);
+  color: var(--faint);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -4519,7 +4553,7 @@ a:hover {
 }
 
 .artifact-card__meta {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11.5px;
 }
 
@@ -4537,7 +4571,7 @@ a:hover {
 .artifact-table th {
   text-align: left;
   padding: 8px 14px 8px 0;
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4555,8 +4589,8 @@ a:hover {
    the OS triangle only in shape; everything around it is the app's. */
 .artifact-disclosure {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  background: var(--raised);
 }
 
 .artifact-disclosure > summary {
@@ -4591,12 +4625,12 @@ a:hover {
 .artifact-disclosure > summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
 }
 
 /* Inside the disclosure the prose IS the panel's body, so it drops the
    frame it wears when it stands alone. Left with its own border, radius
-   and `--canvas` background it read as a box nested in a box: a second
+   and `--bg` background it read as a box nested in a box: a second
    border flush against the card's, and 12px top corners notching against
    the card's straight edge. */
 .artifact-disclosure > .artifact-prose {
@@ -4632,9 +4666,9 @@ a:hover {
   align-items: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
   color: var(--muted);
   font: inherit;
   font-size: 13px;
@@ -4648,15 +4682,15 @@ a:hover {
 /* The selected tab is stated by fill and text weight, not by the accent -
    the one filled terracotta action on this screen is Refresh catalogues. */
 .livelist__tab--on {
-  background: var(--canvas);
-  border-color: var(--line-2);
+  background: var(--bg);
+  border-color: var(--line-strong);
   color: var(--text);
   font-weight: 600;
 }
 
 .livelist__tab-count {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4732,9 +4766,9 @@ a:hover {
 .livelist__add input {
   width: 260px;
   padding: 7px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -4754,15 +4788,15 @@ a:hover {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
 }
 
 /* A ticked row is what the pickers offer, so it reads as settled - sage,
    the same "finished" meaning it carries everywhere else. */
 .livelist__row--on {
-  border-color: color-mix(in srgb, var(--sage) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--done) 45%, var(--line));
 }
 
 .livelist__tick {
@@ -4773,17 +4807,17 @@ a:hover {
   place-items: center;
   /* Matches `.select-dot`, the app's other multi-select control - the
      same gesture should not have two different corner radii. */
-  border-radius: 9px;
-  border: 1px solid var(--line-2);
-  background: var(--canvas);
-  color: var(--canvas);
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--bg);
   cursor: pointer;
   padding: 0;
 }
 
 .livelist__tick--on {
-  background: var(--sage);
-  border-color: var(--sage);
+  background: var(--done);
+  border-color: var(--done);
 }
 
 .livelist__star {
@@ -4793,7 +4827,7 @@ a:hover {
   padding: 0;
   font-size: 16px;
   line-height: 1;
-  color: var(--line-2);
+  color: var(--line-strong);
   cursor: pointer;
 }
 
@@ -4818,7 +4852,7 @@ a:hover {
 
 .livelist__meta {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* The model's claimed cost tier - "cheap", "balanced", "high", "ultra".
@@ -4828,8 +4862,8 @@ a:hover {
 .livelist__tier {
   font-size: 11px;
   padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
   text-transform: capitalize;
   white-space: nowrap;
@@ -4837,7 +4871,7 @@ a:hover {
 
 .livelist__reason {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--faint);
   font-style: italic;
 }
 
@@ -4861,8 +4895,8 @@ a:hover {
 .artifact-log {
   margin-top: 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
+  border-radius: var(--r-s);
+  background: var(--bg);
   overflow: hidden;
 }
 
@@ -4901,10 +4935,10 @@ a:hover {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--r-m);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  box-shadow: none;
   color: var(--text);
   overflow: hidden;
   transform: translate(0, 0);
@@ -4941,7 +4975,7 @@ a:hover {
   width: 20px;
   height: 20px;
   cursor: nwse-resize;
-  border-radius: 0 0 var(--radius-lg) 0;
+  border-radius: 0 0 var(--r-m) 0;
 }
 
 .quickpanel__resize-handle::after {
@@ -4951,8 +4985,8 @@ a:hover {
   bottom: 6px;
   width: 8px;
   height: 8px;
-  border-right: 2px solid var(--line-2);
-  border-bottom: 2px solid var(--line-2);
+  border-right: 2px solid var(--line-strong);
+  border-bottom: 2px solid var(--line-strong);
   border-radius: 0 0 2px 0;
 }
 
@@ -5003,7 +5037,7 @@ a:hover {
   border-radius: 50%;
   border: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--faint);
   cursor: pointer;
 }
 
@@ -5027,7 +5061,7 @@ a:hover {
 .quickpanel__tab {
   padding: 6px 10px;
   border: 0;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-radius: var(--r-s) var(--r-s) 0 0;
   background: transparent;
   color: var(--muted);
   font-size: 12px;
@@ -5040,7 +5074,7 @@ a:hover {
 
 .quickpanel__tab--on {
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 /* "In work" (spec §3.5) - visibly disabled, not clickable, same 0.45
@@ -5107,8 +5141,8 @@ a:hover {
 
 .quickpanel-errors__row {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
+  border-radius: var(--r-s);
+  background: var(--bg);
   overflow: hidden;
 }
 
@@ -5141,7 +5175,7 @@ a:hover {
 
 .quickpanel-errors__time {
   flex-shrink: 0;
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11px;
 }
 

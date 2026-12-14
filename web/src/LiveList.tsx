@@ -45,7 +45,9 @@ const SOURCE_LABEL: Record<LiveEntry["source"], string> = {
 
 function sourceClass(source: LiveEntry["source"]): string {
   if (source === "probed") return "chip chip--ok";
-  if (source === "manual") return "chip chip--amber";
+  // "Added by you" is the user's own action: the accent, not --warn (which
+  // chip--amber now carries exclusively for needs-review states).
+  if (source === "manual") return "chip chip--accent";
   // Deliberately not chip--ok: a suggestion is an opinion, and must not
   // wear the same colour as something a probe proved.
   if (source === "suggested") return "chip chip--accent";

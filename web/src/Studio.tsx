@@ -58,7 +58,10 @@ function statusLabel(status: DisplayPhaseStatus): string {
 function statusChipClass(status: DisplayPhaseStatus): string {
   if (status === "done") return "chip chip--ok";
   if (status === "failed") return "chip chip--bad";
-  if (status === "running" || status === "partial") return "chip chip--amber";
+  // Running wears the accent; a partial phase is a "needs review" state and
+  // wears --warn (chip--amber), never the accent (SPEC §4.6/§4.9).
+  if (status === "running") return "chip chip--accent";
+  if (status === "partial") return "chip chip--amber";
   return "chip";
 }
 
