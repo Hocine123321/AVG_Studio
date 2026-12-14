@@ -102,12 +102,35 @@ export interface PaletteState {
   isDaylight: boolean;
 }
 
+const PALETTE_EVENT = "avg:palette-changed";
+
+/** Broadcasts a palette choice to every other `usePalette` instance (the
+ * Settings Appearance card mounts its own, beside App's, and the two must
+ * not diverge - the rail icon reads App's state, the picker reads its
+ * own). Same-module instances only; the document attribute + localStorage
+ * writes in the effect below remain the cross-reload truth. */
+function broadcastPalette(p: Palette): void {
+  window.dispatchEvent(new CustomEvent<Palette>(PALETTE_EVENT, { detail: p }));
+}
+
 export function usePalette(): PaletteState {
   const [palette, setPaletteState] = useState<Palette>(() => storedPalette() ?? DEFAULT_PALETTE);
   const lastDark = useRef<Palette>(storedLastDark());
   // Suppresses the write-back for the one state change that came FROM the
   // settings document, so loading never turns straight into a save.
   const hydrating = useRef(true);
+
+  // Keep sibling instances in step (see broadcastPalette). The listener
+  // only sets state - the effect below re-applies the same values, which
+  // is idempotent, and does not re-broadcast, so there is no loop.
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const next = (e as CustomEvent<Palette>).detail;
+      if (isPalette(next)) setPaletteState(next);
+    };
+    window.addEventListener(PALETTE_EVENT, onChange);
+    return () => window.removeEventListener(PALETTE_EVENT, onChange);
+  }, []);
 
   useEffect(() => {
     getSettingsValues()
@@ -160,9 +183,16 @@ export function usePalette(): PaletteState {
     saveSettingsValues({ theme: palette === "daylight" ? "day" : "night" }).catch(() => {});
   }, [palette]);
 
-  const setPalette = useCallback((p: Palette) => setPaletteState(p), []);
+  const setPalette = useCallback((p: Palette) => {
+    setPaletteState(p);
+    broadcastPalette(p);
+  }, []);
   const toggleDayNight = useCallback(() => {
-    setPaletteState((cur) => (cur === "daylight" ? lastDark.current : "daylight"));
+    setPaletteState((cur) => {
+      const next = cur === "daylight" ? lastDark.current : "daylight";
+      broadcastPalette(next);
+      return next;
+    });
   }, []);
 
   return { palette, setPalette, toggleDayNight, isDaylight: palette === "daylight" };
