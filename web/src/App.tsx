@@ -23,7 +23,7 @@ import Studio from "./Studio";
 import StatusBar from "./StatusBar";
 import Transport from "./Transport";
 import Welcome from "./Welcome";
-import { useTheme } from "./theme";
+import { usePalette } from "./theme";
 import { useEvents } from "./useEvents";
 
 type Screen =
@@ -111,12 +111,12 @@ function extractDetail(message: string): string {
  */
 export default function App() {
   // Lifted here (not left inside Rail, where it lived before) so the
-  // stored night/day choice applies to Welcome too - Rail doesn't mount at
+  // stored palette choice applies to Welcome too - Rail doesn't mount at
   // all until onboarding is done, so if this stayed in Rail, a "day"
   // preference from a previous run would silently not apply to any of the
   // three welcome screens and only kick in once the user reached the
   // library.
-  const { theme, toggle: toggleTheme } = useTheme();
+  const { palette, toggleDayNight } = usePalette();
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [projects, setProjects] = useState<ProjectDoc[] | null>(null);
   // Library-wide bytes, summed by the backend's startup scan. `null` until
@@ -408,8 +408,8 @@ export default function App() {
         onChannels={() => setScreen({ name: "channels" })}
         onSettings={() => setScreen({ name: "settings" })}
         onHealth={() => setScreen({ name: "health" })}
-        theme={theme}
-        onToggleTheme={toggleTheme}
+        palette={palette}
+        onToggleDayNight={toggleDayNight}
         quickPanelOpen={quickPanelOpen}
         onToggleQuickPanel={() => setQuickPanelOpen((v) => !v)}
       />

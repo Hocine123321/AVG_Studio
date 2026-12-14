@@ -1,8 +1,8 @@
 /**
- * Lucide icons, inlined at the system's stroke-width of 2.75 for the
- * rounder, heavier look the Organic guide asks for. Inlined rather than
- * imported from `lucide-react` so the app keeps its zero-runtime-dependency
- * front end — swap to the package if you'd rather, the names match.
+ * Lucide icons, inlined at the Neutral dark studio stroke-width of 1.75
+ * (SPEC §3.5; 12px icons use ~2). Inlined rather than imported from
+ * `lucide-react` so the app keeps its zero-runtime-dependency front end —
+ * swap to the package if you'd rather, the names match.
  *
  * Every icon paints on `currentColor` and takes its size from `size`.
  */
@@ -14,7 +14,7 @@ interface IconProps {
 const base = {
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 2.75,
+  strokeWidth: 1.75,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
   viewBox: "0 0 24 24",
@@ -85,7 +85,7 @@ export function IconArrowLeft({ size = 17 }: IconProps) {
 
 export function IconCheck({ size = 13 }: IconProps) {
   return (
-    <svg width={size} height={size} {...base} strokeWidth={3.4} aria-hidden="true">
+    <svg width={size} height={size} {...base} strokeWidth={2.5} aria-hidden="true">
       <path d="m5 12.5 5 5L19 6.5" />
     </svg>
   );
@@ -93,7 +93,7 @@ export function IconCheck({ size = 13 }: IconProps) {
 
 export function IconAlert({ size = 13 }: IconProps) {
   return (
-    <svg width={size} height={size} {...base} strokeWidth={3} aria-hidden="true">
+    <svg width={size} height={size} {...base} strokeWidth={2} aria-hidden="true">
       <path d="M12 6v8" />
       <circle cx="12" cy="18.4" r="1.4" fill="currentColor" stroke="none" />
     </svg>
@@ -181,7 +181,7 @@ export function IconPulse({ size = 21 }: IconProps) {
  * glyph and lets its user rotate it, rather than shipping an "up" twin. */
 export function IconChevron({ size = 13 }: IconProps) {
   return (
-    <svg width={size} height={size} {...base} strokeWidth={3} aria-hidden="true">
+    <svg width={size} height={size} {...base} strokeWidth={2} aria-hidden="true">
       <path d="m6 9 6 6 6-6" />
     </svg>
   );
@@ -192,7 +192,7 @@ export function IconChevron({ size = 13 }: IconProps) {
  * the pill's small-icon slot with. */
 export function IconX({ size = 13 }: IconProps) {
   return (
-    <svg width={size} height={size} {...base} strokeWidth={3} aria-hidden="true">
+    <svg width={size} height={size} {...base} strokeWidth={2} aria-hidden="true">
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );

@@ -1,94 +1,198 @@
 /*
- * AVG Studio — Organic Night.
+ * AVG Studio — Neutral dark studio (design handoff 2026-12-13, SPEC.md).
  *
- * Derived from the Organic design system (cream ground, terracotta accent,
- * sage second voice, Caprasimo display over Figtree, over-rounded shapes).
- * The app ships DARK by default — "Organic Night" — because the user spends
- * this app's time judging images and grades, and bright chrome around a 9:16
- * frame lies about exposure. Night is not an inversion bolted on afterwards:
- * both themes are generated from the same OKLCH ramps, so a sage "done" dot
- * carries the same visual weight in either.
+ * Replaces the Organic Night look: Inter everywhere, flat surfaces, hairline
+ * borders, 6/10px radii, no shadows, Lucide icons. Four palettes switched
+ * with `data-palette` on <html> (see theme.ts):
+ *   mono (Mono Noir, DEFAULT) · midnight · orchid · daylight (light)
+ * Mono Noir is also :root, so the app is correct before any script runs.
  *
- * Every class name from the previous build is preserved, so swapping this
- * file alone reskins the whole app without touching a single .tsx. The .tsx
- * changes that ship alongside it add structure this file cannot: the phase
- * spine's connected nodes, the channel filter, and the theme switch.
+ * The selectors are html[data-palette=...] on purpose: :root and
+ * [data-palette] have the same specificity, so a plain [data-palette]
+ * block placed before :root would lose to it.
  *
- * Amber-means-one-thing is relaxed here on purpose. Organic is a warm system
- * and terracotta is its voice, so the accent carries identity as well as
- * "happening right now"; SAGE is what now distinguishes finished work, and
- * the pulsing halo (never colour alone) is what marks the live phase.
+ * Legacy Organic Night names (--canvas, --surface, --sage, --bad, ...) are
+ * aliased to the new tokens further down, so existing rules pick up the new
+ * look before each component is restyled. Remove an alias once nothing
+ * references it (`grep -- --sage web/src/tokens.css` and friends).
  */
 
 /* ── Font Faces ─────────────────────────────────────────────
-   Self-hosted so the app's identity survives with no internet.
-   Downloaded from Google Fonts (latin subset), served from web/public/fonts.
+   Self-hosted so the app's identity survives with no internet, served from
+   web/public/fonts. Do NOT replace this with an @import from Google Fonts:
+   a desktop app must not wait on a network round trip before first paint,
+   must not ping Google on every launch, and offline the whole design
+   silently falls back to system fonts.
 
-   Do NOT replace this with an @import from fonts.googleapis.com: a desktop
-   app must not wait on a network round trip before first paint, must not
-   ping Google on every launch, and offline the whole design silently falls
-   back to Georgia and Segoe UI.
-
-   Figtree is a VARIABLE font - one file covers 400-700, which is why there
-   is a single figtree-var.woff2 rather than one file per weight. */
+   Inter is a VARIABLE font - one file covers 100-900, which is why there
+   is a single inter-var.ttf rather than one file per weight. */
 
 @font-face {
-  font-family: "Caprasimo";
+  font-family: "Inter";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/caprasimo-400.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Figtree";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/figtree-var.woff2") format("woff2-variations");
+  src: url("/fonts/inter-var.ttf") format("truetype");
 }
 
 /* ── Design Tokens ──────────────────────────────────────── */
 
+:root,
+html[data-palette="mono"] {
+  /* Mono Noir — dark · default */
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --panel: #131315;
+  --raised: #1c1c1f;
+  --inset: #070708;
+  --stage: #000000;
+  --hover: #2a2a2e;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-input: rgba(255, 255, 255, 0.38);
+  --text: #f5f5f6;
+  --muted: #a0a0a8;
+  --faint: #7c7c85;
+  --accent: #f5f5f7;
+  --accent-hover: #ffffff;
+  --on-accent: #0a0a0b;
+  --accent-media: #f5f5f7;
+  --accent-bg: rgba(245, 245, 247, 0.1);
+  --accent-line: rgba(245, 245, 247, 0.4);
+  --accent-dim: rgba(245, 245, 247, 0.25);
+  --accent-glow: rgba(245, 245, 247, 0.22);
+  --done: #5fd68f;
+  --done-bg: rgba(95, 214, 143, 0.1);
+  --failed: #ff6b5e;
+  --failed-bg: rgba(255, 107, 94, 0.1);
+  --failed-line: rgba(255, 107, 94, 0.35);
+  --warn: #f0b93e;
+  --warn-bg: rgba(240, 185, 62, 0.1);
+  --tint: rgba(255, 255, 255, 0.06);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-faint: rgba(255, 255, 255, 0.02);
+  --scrim: rgba(10, 10, 11, 0.72);
+}
+
+html[data-palette="midnight"] {
+  /* Midnight — dark */
+  color-scheme: dark;
+  --bg: #0e1320;
+  --panel: #151b2b;
+  --raised: #1d2538;
+  --inset: #0b101b;
+  --stage: #080b13;
+  --hover: #27304a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-input: rgba(255, 255, 255, 0.38);
+  --text: #eef2fa;
+  --muted: #98a3bd;
+  --faint: #7a86a3;
+  --accent: #86a8ff;
+  --accent-hover: #a3bdff;
+  --on-accent: #0a1230;
+  --accent-media: #86a8ff;
+  --accent-bg: rgba(134, 168, 255, 0.1);
+  --accent-line: rgba(134, 168, 255, 0.4);
+  --accent-dim: rgba(134, 168, 255, 0.25);
+  --accent-glow: rgba(134, 168, 255, 0.22);
+  --done: #5fd3a0;
+  --done-bg: rgba(95, 211, 160, 0.1);
+  --failed: #f2706f;
+  --failed-bg: rgba(242, 112, 111, 0.1);
+  --failed-line: rgba(242, 112, 111, 0.35);
+  --warn: #e9b949;
+  --warn-bg: rgba(233, 185, 73, 0.1);
+  --tint: rgba(255, 255, 255, 0.06);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-faint: rgba(255, 255, 255, 0.02);
+  --scrim: rgba(14, 19, 32, 0.72);
+}
+
+html[data-palette="orchid"] {
+  /* Orchid Noir — dark */
+  color-scheme: dark;
+  --bg: #17101b;
+  --panel: #201727;
+  --raised: #2b2034;
+  --inset: #120c16;
+  --stage: #0c070f;
+  --hover: #382a44;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-input: rgba(255, 255, 255, 0.38);
+  --text: #f6eef8;
+  --muted: #b3a0bc;
+  --faint: #8c7897;
+  --accent: #ee82d6;
+  --accent-hover: #f5a0e2;
+  --on-accent: #2a0725;
+  --accent-media: #ee82d6;
+  --accent-bg: rgba(238, 130, 214, 0.1);
+  --accent-line: rgba(238, 130, 214, 0.4);
+  --accent-dim: rgba(238, 130, 214, 0.25);
+  --accent-glow: rgba(238, 130, 214, 0.22);
+  --done: #62d69a;
+  --done-bg: rgba(98, 214, 154, 0.1);
+  --failed: #ff6a4d;
+  --failed-bg: rgba(255, 106, 77, 0.1);
+  --failed-line: rgba(255, 106, 77, 0.35);
+  --warn: #f0b93e;
+  --warn-bg: rgba(240, 185, 62, 0.1);
+  --tint: rgba(255, 255, 255, 0.06);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-faint: rgba(255, 255, 255, 0.02);
+  --scrim: rgba(23, 16, 27, 0.72);
+}
+
+html[data-palette="daylight"] {
+  /* Daylight — light */
+  color-scheme: light;
+  --bg: #f4f2ee;
+  --panel: #ffffff;
+  --raised: #efece6;
+  --inset: #f8f7f4;
+  --stage: #dedad2;
+  --hover: #e3dfd7;
+  --line: rgba(27, 31, 42, 0.12);
+  --line-strong: rgba(27, 31, 42, 0.22);
+  --line-input: rgba(27, 31, 42, 0.58);
+  --text: #1b1f2a;
+  --muted: #565c6b;
+  --faint: #757b89;
+  --accent: #0b7285;
+  --accent-hover: #0a5f6f;
+  --on-accent: #ffffff;
+  --accent-media: #5cd1e6;
+  --accent-bg: rgba(11, 114, 133, 0.09);
+  --accent-line: rgba(11, 114, 133, 0.45);
+  --accent-dim: rgba(11, 114, 133, 0.25);
+  --accent-glow: rgba(11, 114, 133, 0.22);
+  --done: #2f7d32;
+  --done-bg: rgba(47, 125, 50, 0.09);
+  --failed: #c23b2e;
+  --failed-bg: rgba(194, 59, 46, 0.09);
+  --failed-line: rgba(194, 59, 46, 0.4);
+  --warn: #8f5a00;
+  --warn-bg: rgba(143, 90, 0, 0.1);
+  --tint: rgba(27, 31, 42, 0.06);
+  --tint-2: rgba(27, 31, 42, 0.09);
+  --tint-faint: rgba(27, 31, 42, 0.03);
+  --scrim: rgba(244, 242, 238, 0.62);
+}
+
+/* Palette-independent tokens */
 :root {
-  /* ---- Organic role tokens, night ---- */
-  --canvas: #1c1a16;
-  --panel: #211f19;
-  --surface: #26231d;
-  --surface-2: #302c24;
-  --line: rgba(242, 235, 221, 0.09);
-  --line-2: rgba(242, 235, 221, 0.17);
+  /* Footage, thumbnails, captions and overlays on media stay dark in every palette */
+  --media: #0e0f11;
+  --on-media: #f2f3f5;
+  --media-tag: rgba(14, 15, 17, 0.78);
 
-  --text: #f2ebdd;
-  --muted: #a2988a;
-  --dim: #6f675c;
-
-  /* terracotta — identity and "happening right now" */
-  --accent: #e08a4e;
-  --accent-soft: #f6a06b;
-  --accent-deep: #4a2d18;
-
-  /* sage — the second voice: finished, verified, settled */
-  --sage: #aebf92;
-  --sage-deep: #313a25;
-
-  /* failure — an OKLCH sibling of the accent hue, not a stock red */
-  --bad: #e0776a;
-  --bad-deep: #4a221d;
-
-  --radius-sm: 12px;
-  --radius: 20px;
-  --radius-lg: 28px;
-  --radius-xl: 30px;
-
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.34);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.46);
-
-  --top-sheen: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
-
-  --font-heading: "Caprasimo", Georgia, serif;
-  --font-body: "Figtree", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* Type */
+  --font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-heading: var(--font-ui);
+  --font-body: var(--font-ui);
   /* Referenced by .artifact-log__body (the take-log viewer) since that
      rule was first written, but never actually defined - found during a
      bug/inconsistency pass: an undefined custom property with no
@@ -114,33 +218,60 @@
   --motion-scale: 1;
 }
 
-[data-theme="day"] {
-  --canvas: #f5ead8;
-  --panel: #f0e5d1;
-  --surface: #ebddc5;
-  --surface-2: #e3d4ba;
-  --line: rgba(32, 30, 29, 0.1);
-  --line-2: rgba(32, 30, 29, 0.2);
+/* Palette-independent scale tokens (SPEC §3.3–3.4) */
+:root {
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 18px;
+  --fs-2xl: 24px;
+  --fs-3xl: 40px;
 
-  --text: #201e1d;
-  --muted: #645c50;
-  --dim: #a19786;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
 
-  --accent: #b2622d;
-  --accent-soft: #8c491a;
-  --accent-deep: #ffe1d0;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-xs: 4px;
 
-  --sage: #728157;
-  --sage-deep: #e1eecc;
+  --ctl-h: 32px;
+  --ctl-h-sm: 28px;
+  --rail-w: 64px;
+  --topbar-h: 48px;
+  --dur-fast: 150ms;
+}
 
-  --bad: #a33f31;
-  --bad-deep: #ffdfd8;
+/* Compatibility aliases for the Organic Night token names still used by
+ * rules in this file. They resolve per palette automatically. Remove an
+ * alias once nothing references it. */
+:root {
+  --canvas: var(--bg);
+  --surface: var(--raised);
+  --surface-2: var(--hover);
+  --line-2: var(--line-strong);
+  --dim: var(--faint);
+  --accent-soft: var(--accent-hover);
+  --accent-deep: var(--accent-bg);
+  --sage: var(--done);
+  --sage-deep: var(--done-bg);
+  --bad: var(--failed);
+  --bad-deep: var(--failed-bg);
 
-  --shadow-sm: 0 1px 2px rgba(46, 43, 37, 0.14);
-  --shadow-md: 0 3px 10px rgba(46, 43, 37, 0.16);
-  --shadow-lg: 0 12px 32px rgba(46, 43, 37, 0.22);
+  --radius-sm: var(--r-s);
+  --radius: var(--r-m);
+  --radius-md: var(--r-m);
+  --radius-lg: var(--r-m);
+  --radius-xl: var(--r-m);
 
-  --top-sheen: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  /* Flat design: no drop shadows */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --top-sheen: none;
 }
 
 [data-density="tight"] {

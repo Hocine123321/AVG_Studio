@@ -7,6 +7,24 @@
          draw itself. Same mark as assets/icon.ico and the rail logo. -->
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>AVG Studio</title>
+    <!-- First-paint palette (SPEC §6.4): set data-palette from localStorage
+         before React renders so there is no flash of another palette. Mono
+         Noir is the :root fallback in tokens.css anyway; an unknown or
+         missing value (including a legacy avg.theme-only install) maps to
+         mono / daylight exactly as theme.ts does on boot. -->
+    <script>
+      try {
+        var p = localStorage.getItem("avg.palette");
+        var ok = ["mono", "midnight", "orchid", "daylight"];
+        if (ok.indexOf(p) < 0) {
+          p = localStorage.getItem("avg.theme") === "day" ? "daylight" : "mono";
+        }
+        document.documentElement.dataset.palette = p;
+        document.documentElement.dataset.theme = p === "daylight" ? "day" : "night";
+      } catch (e) {
+        /* storage unavailable: :root tokens are Mono Noir */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
