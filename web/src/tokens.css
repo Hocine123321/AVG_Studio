@@ -4365,6 +4365,10 @@ a:hover {
   box-shadow: none;
 }
 
+.ovcard .chip {
+  align-self: flex-start;
+}
+
 /* Label left, link right, on one 16px row (mockup .ov__top). */
 .ovcard__top {
   display: flex;
