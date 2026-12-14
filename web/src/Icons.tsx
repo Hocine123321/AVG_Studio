@@ -187,6 +187,17 @@ export function IconChevron({ size = 13 }: IconProps) {
   );
 }
 
+/** Favourite star (Live List): outline at rest, filled when ticked -
+ * the fill is the caller's CSS (`.livelist__star--on svg`), this glyph
+ * itself always paints outline-only on currentColor. */
+export function IconStar({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} {...base} aria-hidden="true">
+      <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+    </svg>
+  );
+}
+
 /** Dismiss / acknowledge - the sticky queue's own close glyph (Slice 17).
  * Same stroke weight as `IconCheck`/`IconAlert`, the two icons it shares
  * the pill's small-icon slot with. */

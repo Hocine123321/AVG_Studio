@@ -12,7 +12,7 @@ import {
 } from "./api";
 import Select from "./Select";
 import { DeferredInput } from "./fields/DeferredInput";
-import { IconCheck, IconPlus } from "./Icons";
+import { IconCheck, IconPlus, IconStar } from "./Icons";
 
 /**
  * The Live List: which models and voices the settings pickers are allowed
@@ -482,7 +482,7 @@ export default function LiveList() {
                 title="Favourites are offered first"
                 onClick={() => void patch(entry, { favourite: !entry.favourite })}
               >
-                ★
+                <IconStar size={16} />
               </button>
 
               <div className="livelist__id">

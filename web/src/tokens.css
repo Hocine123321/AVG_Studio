@@ -701,23 +701,27 @@ a:hover {
 
 .welcome__kicker {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--muted);
   margin: 0;
 }
 
 .welcome__headline {
-  font-family: var(--font-heading);
-  font-size: 44px;
-  line-height: 1.08;
+  font-family: var(--font-ui);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin: 0;
   text-wrap: balance;
 }
 
 .welcome__lede {
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 24px;
   color: var(--muted);
   margin: 0;
   max-width: 46ch;
@@ -725,8 +729,8 @@ a:hover {
 }
 
 .welcome__hint {
-  font-size: 13px;
-  color: var(--faint);
+  font-size: 12px;
+  color: var(--muted);
   margin: -6px 0 0;
 }
 
@@ -4821,21 +4825,26 @@ a:hover {
 
 .livelist__tabs {
   display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
 }
 
+/* Sub-tabs follow the panel's underline-tab language (SPEC §4.11). */
 .livelist__tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
-  border-radius: var(--r-s);
-  border: 1px solid var(--line);
-  background: var(--raised);
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
   color: var(--muted);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -4843,18 +4852,28 @@ a:hover {
   color: var(--text);
 }
 
-/* The selected tab is stated by fill and text weight, not by the accent -
-   the one filled terracotta action on this screen is Refresh catalogues. */
 .livelist__tab--on {
-  background: var(--bg);
-  border-color: var(--line-strong);
   color: var(--text);
-  font-weight: 600;
+}
+
+.livelist__tab--on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
 }
 
 .livelist__tab-count {
   font-size: 11px;
-  color: var(--faint);
+  color: var(--muted);
+  background: var(--tint);
+  padding: 0 6px;
+  border-radius: 4px;
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4908,17 +4927,17 @@ a:hover {
 /* The switch is the app's boolean control everywhere else (BoolField), so
    it is scaled to sit on a filter row rather than restyled. */
 .livelist__filter .switch {
-  width: 38px;
-  height: 21px;
+  width: 32px;
+  height: 20px;
 }
 
 .livelist__filter .switch__thumb {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .livelist__filter .switch--on .switch__thumb {
-  transform: translateX(17px);
+  transform: translateX(12px);
 }
 
 .livelist__add {
@@ -4929,10 +4948,11 @@ a:hover {
 
 .livelist__add input {
   width: 260px;
-  padding: 7px 12px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: var(--r-s);
-  border: 1px solid var(--line);
-  background: var(--raised);
+  border: 1px solid var(--line-input);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -4944,59 +4964,71 @@ a:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
+/* Hairline-separated 48px rows (mockup .entry), no zebra, no cards. */
 .livelist__row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
-  border-radius: var(--r-s);
-  border: 1px solid var(--line);
-  background: var(--raised);
+  min-height: 48px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
 }
 
-/* A ticked row is what the pickers offer, so it reads as settled - sage,
-   the same "finished" meaning it carries everywhere else. */
+.livelist__row:last-child {
+  border-bottom: 0;
+}
+
+/* A ticked row is what the pickers offer; the tick itself carries the
+   state now (mockup .cb.on), the row stays plain. */
 .livelist__row--on {
-  border-color: color-mix(in srgb, var(--done) 45%, var(--line));
+  background: transparent;
 }
 
 .livelist__tick {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   display: grid;
   place-items: center;
   /* Matches `.select-dot`, the app's other multi-select control - the
      same gesture should not have two different corner radii. */
-  border-radius: var(--r-xs);
-  border: 1px solid var(--line-strong);
-  background: var(--bg);
-  color: var(--bg);
+  border-radius: 4px;
+  border: 1px solid var(--line-input);
+  background: var(--inset);
+  color: var(--on-accent);
   cursor: pointer;
   padding: 0;
 }
 
+.livelist__tick svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
 .livelist__tick--on {
-  background: var(--done);
-  border-color: var(--done);
+  background: var(--accent);
+  border-color: transparent;
 }
 
 .livelist__star {
   flex: none;
+  display: inline-flex;
   border: 0;
   background: none;
   padding: 0;
-  font-size: 16px;
-  line-height: 1;
-  color: var(--line-strong);
+  color: var(--faint);
   cursor: pointer;
 }
 
 .livelist__star--on {
   color: var(--accent);
+}
+
+.livelist__star--on svg {
+  fill: currentColor;
 }
 
 .livelist__id {
@@ -5101,7 +5133,7 @@ a:hover {
   flex-direction: column;
   border-radius: var(--r-m);
   border: 1px solid var(--line-strong);
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: none;
   color: var(--text);
   overflow: hidden;
@@ -5174,7 +5206,9 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  height: 48px;
+  flex: none;
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid var(--line);
   cursor: grab;
   touch-action: none;
@@ -5187,27 +5221,28 @@ a:hover {
 
 .quickpanel__title {
   flex: 1;
-  font-family: var(--font-heading);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .quickpanel__close {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-s);
   border: 0;
   background: transparent;
-  color: var(--faint);
+  color: var(--muted);
   cursor: pointer;
 }
 
 .quickpanel__close:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: var(--raised);
 }
 
 .quickpanel__close svg {
@@ -5217,18 +5252,26 @@ a:hover {
 .quickpanel__tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  padding: 6px 8px 0;
+  gap: 4px;
+  padding: 0 8px;
+  min-height: 40px;
+  align-items: flex-end;
   border-bottom: 1px solid var(--line);
 }
 
 .quickpanel__tab {
-  padding: 6px 10px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
   border: 0;
-  border-radius: var(--r-s) var(--r-s) 0 0;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -5238,7 +5281,17 @@ a:hover {
 
 .quickpanel__tab--on {
   color: var(--text);
-  background: var(--hover);
+}
+
+.quickpanel__tab--on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
 }
 
 /* "In work" (spec §3.5) - visibly disabled, not clickable, same 0.45
@@ -5253,7 +5306,7 @@ a:hover {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 14px;
+  padding: var(--s3);
   /* Slice 24's resize handle lives in this exact corner (`right: 0;
      bottom: 0; width/height: 20px` on `.quickpanel__resize-handle`,
      sibling below). Without this margin, `overflow: auto`'s own
