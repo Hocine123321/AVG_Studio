@@ -21,6 +21,7 @@ import Rail from "./Rail";
 import Settings from "./Settings";
 import Studio from "./Studio";
 import StatusBar from "./StatusBar";
+import TopBar from "./TopBar";
 import Transport from "./Transport";
 import Welcome from "./Welcome";
 import { usePalette } from "./theme";
@@ -414,6 +415,15 @@ export default function App() {
         onToggleQuickPanel={() => setQuickPanelOpen((v) => !v)}
       />
       <div className="app-shell__main">
+        <TopBar screen={screen.name}>
+          <StatusBar
+            connected={events.connected}
+            loading={projects === null}
+            activity={events.activity}
+            stickyQueue={events.stickyQueue}
+            onAcknowledge={events.acknowledgeSticky}
+          />
+        </TopBar>
         {/* `key` on the screen name, not the content: remounting on a route
             change is what lets the enter transition actually run each time
             rather than only on first paint.
@@ -436,13 +446,6 @@ export default function App() {
           jobs={jobs}
           onCancel={cancelRender}
           onOpen={openProject}
-        />
-        <StatusBar
-          connected={events.connected}
-          loading={projects === null}
-          activity={events.activity}
-          stickyQueue={events.stickyQueue}
-          onAcknowledge={events.acknowledgeSticky}
         />
       </div>
       {/* Mounted once, at this sibling level - not inside

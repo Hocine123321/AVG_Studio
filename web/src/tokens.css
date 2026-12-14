@@ -594,14 +594,55 @@ a:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* Clears the status pill's band (top 14px, ~35px tall). The pill floats
-     over this area, and without the gutter it sat on top of whatever each
-     screen right-aligns in its header - on Studio that is the primary
-     action, which a status readout must never cover. Reserved here once
-     rather than per screen, so a screen added later cannot reintroduce the
-     collision. The pill ends at 49px; this leaves air below it rather than
-     letting a header sit flush against its edge. */
-  padding-top: 34px;
+  /* The status pill used to float over this area, which reserved a 34px
+     gutter here. It now lives in the top bar (TopBar.tsx, SPEC §4.1), so
+     content starts flush below the bar and screens own their 24px page
+     padding. */
+  padding-top: 0;
+}
+
+/* ---- top bar (SPEC §4.1) ---- */
+
+.topbar {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: relative;
+  z-index: 6;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.crumb b {
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.crumb svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+  transform: rotate(-90deg);
+  flex: none;
+}
+
+.topbar__r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* The screen's animated wrapper (App.tsx). It exists so `.screen-enter`'s
@@ -712,16 +753,16 @@ a:hover {
 /* ---- rail ---- */
 
 .rail {
-  width: 74px;
+  width: 64px;
   flex-shrink: 0;
   position: relative;
-  background: var(--panel);
+  background: var(--bg);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 16px 0;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* A real `<button>` since Slice 19 Task 13 (it is the app's primary
@@ -729,56 +770,67 @@ a:hover {
    the browser's own button defaults, which this rule didn't need to state
    while it was a `<div>`. */
 .rail__logo {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: var(--r-s);
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   display: grid;
   place-items: center;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  margin-bottom: 14px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 32px;
   border: 0;
   cursor: pointer;
-  transition: background 0.18s;
+  transition: background calc(0.15s * var(--motion-scale));
 }
 
 .rail__logo:hover {
   background: var(--accent-hover);
 }
 
-/* The Quick panel's own open/close toggle (Slice 18 spec §1) - rendered at
-   the rail's own outer edge, vertically CENTERED on the "A" logo (Slice 24 -
-   `top: 78px` put it inside the Create Video button's own row instead,
-   which is the bug the item reported; `22px` is the logo's own vertical
-   center: `16px` rail padding + half of the logo's `38px` height, minus
-   half this toggle's `26px` height). Deliberately NOT one of the 48px
-   `.rail__item` icons since it belongs to a different, cross-cutting
-   concern (a global panel toggle, not a section of the app).
-   Half-overlapping the rail's own right border, the same "floating tab"
-   affordance a collapse control reads as everywhere else it appears. */
+/* On Home the logo tile carries the 2px accent outline (SPEC §4.1). */
+.rail__logo[aria-current="page"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The Quick panel's own open/close toggle (Slice 18 spec §1). In the
+   neutral studio shell it sits in the rail's own flow under the logo
+   (SPEC §4.1: 32x24, line-strong border, chevron) rather than floating on
+   the rail edge as the old pull-tab did; open state turns accent with an
+   accent-bg fill. Same button, same aria-expanded behaviour. */
 .quickpanel-toggle {
-  position: absolute;
-  top: 22px;
-  right: -13px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  width: 32px;
+  height: 24px;
+  border-radius: var(--r-s);
   border: 1px solid var(--line-strong);
-  background: var(--raised);
-  color: var(--faint);
+  background: transparent;
+  color: var(--muted);
   display: grid;
   place-items: center;
   cursor: pointer;
   box-shadow: none;
-  transition: color calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale));
+  transition: color calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale)), background calc(0.15s * var(--motion-scale));
 }
 
 .quickpanel-toggle:hover {
   color: var(--text);
+}
+
+.quickpanel-toggle[aria-expanded="true"] {
+  color: var(--accent);
   border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.rail__sep {
+  width: 24px;
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
 }
 
 .quickpanel-toggle svg {
@@ -790,22 +842,27 @@ a:hover {
 }
 
 .rail__item {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  color: var(--faint);
+  color: var(--muted);
   position: relative;
   border: 0;
   background: transparent;
   cursor: pointer;
-  transition: background 0.18s, color 0.18s;
+  transition: background calc(0.15s * var(--motion-scale)), color calc(0.15s * var(--motion-scale));
+}
+
+.rail__item svg {
+  width: 20px;
+  height: 20px;
 }
 
 .rail__item:hover:not(:disabled) {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--raised);
 }
 
 .rail__item:disabled {
@@ -814,18 +871,18 @@ a:hover {
 }
 
 .rail__item--on {
-  color: var(--text);
-  background: var(--hover);
+  color: var(--accent);
+  background: var(--raised);
 }
 
 .rail__item--on::before {
   content: "";
   position: absolute;
-  left: -13px;
-  top: 14px;
-  width: 4px;
-  height: 20px;
-  border-radius: 0 4px 4px 0;
+  left: -12px;
+  top: 12px;
+  width: 3px;
+  height: 16px;
+  border-radius: 0 2px 2px 0;
   background: var(--accent);
 }
 
@@ -1989,22 +2046,22 @@ a:hover {
 .transport__bar {
   width: 190px;
   flex-shrink: 0;
-  height: 6px;
-  background: var(--hover);
-  border-radius: var(--r-s);
+  height: 4px;
+  background: var(--tint-2);
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .transport__bar-fill {
   height: 100%;
-  border-radius: var(--r-s);
-  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+  border-radius: 2px;
+  background: var(--accent);
   transition: width 0.3s linear;
 }
 
 .transport__percent {
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
@@ -3430,14 +3487,14 @@ a:hover {
    actual circular shape now - this outer item doesn't need to be one itself. */
 
 .rail__item--mini {
-  height: 28px;
+  height: 24px;
   border-radius: var(--r-s);
   color: var(--faint);
 }
 
 .rail__item--mini svg {
-  width: 15px;
-  height: 15px;
+  width: 12px;
+  height: 12px;
 }
 
 /* ---- custom select (Select.tsx) ----
@@ -3763,33 +3820,28 @@ a:hover {
    feedback - the position itself was always the point of contention,
    never the circular shape or the docked pull-tab behavior, both kept
    as-is here. */
+/* The pill now lives in the top bar (SPEC §4.1, mockup .pill): 28px tall,
+   panel fill, line-strong border, 12px text. All states, the docked/
+   undocked logic and the detail panel are unchanged - only the slot
+   moved, from floating over the content to the bar's right side. The
+   state colour (--pill) now colours the icon slot, not the chrome. */
 .statuspill {
-  position: absolute;
-  top: 14px;
-  right: 22px;
-  z-index: 20;
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--pill);
-  background: color-mix(in srgb, var(--pill) 12%, var(--panel));
-  color: var(--pill);
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
   box-shadow: none;
-  /* Never intercept a click meant for the content behind it - it reports,
-     it is not a control, EXCEPT while docked, which overrides this back
-     to `auto` below (spec's own "obvious click target" requirement,
-     unchanged from before this slice). */
-  pointer-events: none;
   transition:
     border-color calc(0.2s * var(--motion-scale)) ease-out,
     background-color calc(0.2s * var(--motion-scale)) ease-out,
-    color calc(0.2s * var(--motion-scale)) ease-out,
-    width calc(0.24s * var(--motion-scale)) ease-out,
-    border-radius calc(0.24s * var(--motion-scale)) ease-out;
+    color calc(0.2s * var(--motion-scale)) ease-out;
 }
 
 .statuspill--ready {
@@ -3798,65 +3850,41 @@ a:hover {
 
 .statuspill--busy {
   --pill: var(--accent);
+  border-color: var(--accent-line);
 }
 
 .statuspill--error {
   --pill: var(--failed);
 }
 
+.statuspill--busy .statuspill__label,
+.statuspill--error .statuspill__label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.statuspill__pct {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .statuspill--loading {
   --pill: var(--accent);
-  padding: 10px 16px;
+  padding: 0 16px;
 }
 
-/* Idle's own shape - a narrow pull-tab, near the corner but deliberately
-   not flush against it (the earlier build's `right: 0` put it flush with
-   the edge; this doesn't reintroduce that). The gentle periodic tug
-   (`statuspill-pull`) is the "grab me" affordance that used to come from
-   sitting right at the edge - now that it doesn't, the pill needs to ask
-   for the click a different way. Tug moves LEFT (`translateX(-3px)`),
-   toward the content - away from the right edge it's tucked into, same
-   "pull me into view" sense a left-edge tab would tug right. `pointer-
-   events: auto` is unchanged from before this slice: idle can still have
-   something to open (a queued-but-not-yet-running activity keeps
-   `detailAvailable` true even while `docked`), so this stays clickable
-   rather than assuming idle never has anything to show. */
+/* Idle/docked in the top bar: the same 28px pill showing the resting
+   check and "Ready" (rendered by StatusBar.tsx), instead of the old
+   floating pull-tab sliver at the content's top-right edge - the sliver
+   existed to tuck into a corner it no longer occupies. When a queued
+   activity still has details to reveal the chevron renders beside it as
+   usual, so the click target story is unchanged. */
 .statuspill--docked {
-  width: 14px;
-  border-radius: var(--r-s);
-  overflow: hidden;
-  pointer-events: auto;
-  cursor: pointer;
-  animation: statuspill-pull calc(3.2s * var(--motion-scale)) ease-in-out infinite;
+  cursor: default;
 }
 
-.statuspill--docked .statuspill__icon {
-  opacity: 0;
-}
-
-@keyframes statuspill-pull {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-3px);
-  }
-}
-
-/* The chevron button is normally a small icon-sized hit target; docked
-   stretches it to cover the whole sliver so "no glyph, no text" still
-   leaves an obvious, full-height click target per spec §4. */
 .statuspill__chevron--fill {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-
-.statuspill__chevron--fill svg {
-  opacity: 0;
+  position: relative;
 }
 
 /* An indeterminate bar, in the pill's own slot, while the library is still
@@ -4068,16 +4096,16 @@ a:hover {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 21;
+  z-index: 30;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 220px;
-  max-width: 320px;
+  width: 320px;
+  max-width: calc(100vw - 48px);
   padding: 6px;
   border-radius: var(--r-m);
   border: 1px solid var(--line-strong);
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: none;
   color: var(--text);
   pointer-events: auto;
@@ -4283,13 +4311,14 @@ a:hover {
    replacing, so the two silently fought via cascade order rather than
    either being cleaned up). */
 .rail__toggle-disc {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
   display: grid;
   place-items: center;
-  color: var(--bg);
+  color: var(--accent);
 }
 
 /* ---- recent errors (App Health) ----

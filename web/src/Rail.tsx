@@ -96,6 +96,8 @@ export default function Rail({
         <IconChevron />
       </button>
 
+      <span className="rail__sep" aria-hidden="true" />
+
       <button
         type="button"
         className={`rail__item${active === "create" ? " rail__item--on" : ""}`}
