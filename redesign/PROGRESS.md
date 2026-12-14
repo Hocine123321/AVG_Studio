@@ -20,6 +20,7 @@ untracked, which matters for one test below.
 8. `a2e8a7a` Settings restyle + Appearance palette picker + cross-instance palette sync
 9. `67eb562` Quick panel + Live List + Welcome
 10. `65f040f` Fix legacy token refs (`--sage`/`--bad`/`--dim`) in Transport/TakeStrip inline styles
+11. overview chip stretch fix (visual-pass) + this ledger update
 
 ## Verification (SPEC §10)
 - `npm run build` + `npm run lint` in `web/`: pass (final build after commit 10).
@@ -52,20 +53,20 @@ untracked, which matters for one test below.
   every `var(--x)` used in `web/src` is defined (sole exception `--ink`, only in
   a comment).
 
-## PENDING: screenshot pass (tooling, not code)
-The Browser pane would not composite in this environment ("The OpenChamber
-window is not being drawn (minimized…)") — `browser.capture` and all click
-actions fail; only read-only snapshot/inspect work. Per CLAUDE.md ("say so and
-defer the visual pass rather than faking it"), per-screen PNGs at 1440×900 and
-side-by-side mockup comparison are **deferred**, not faked:
-- Home (Mono) was verified live via DOM snapshot + computed styles against real
-  data (overview figures, demo project card with real meta line).
-- Remaining eyeball pass when the pane composites: every screen in Mono Noir,
-  Home/Studio/Settings in Midnight/Orchid/Daylight, Settings full-page for the
-  Appearance card, Quick panel open, Studio in running/failed states.
-- Palette switching in the live UI (Appearance clicks, rail toggle) could not be
-  click-driven for the same reason; the underlying palette CSS is verified
-  above, and the picker/rail logic is covered by build+lint and code review.
+## Screenshot pass — done on retry (browser pane drawn)
+1440×900 captures in `redesign/screenshots/`: Home, Create, Studio, Channels,
+App health, Settings, Settings-Appearance, Quick panel in Mono Noir, plus
+Home/Studio/Settings in Midnight, Orchid Noir and Daylight. Driven live
+through the real UI: Appearance picker clicks switch palettes (Selected mark
+updates), and the rail day/night round-trip Midnight → Daylight → back to
+Midnight was verified (lastDark). Fixes from the visual pass: commit 11
+(overview chip stretching full card width).
+Known capture artefacts (demo data/env, not app defects): the seeded demo
+project's thumbnail 404s ("No images yet") because this dev checkout has no
+vendored ffmpeg for thumbnail extraction, its render player errors on the
+missing final.mp4, and Script/Render phase rows read pending because the
+seed carries no script/render substate. App health likewise honestly reports
+ffmpeg/moviepy missing in this venv-less dev environment.
 
 ## Conflicts / deviations found (SPEC: keep app behaviour, report)
 - **Top-bar channel chip omitted** (§4.1): App.tsx holds no channel state;
@@ -95,6 +96,6 @@ side-by-side mockup comparison are **deferred**, not faked:
   no generation/API calls were made (no live provider calls, per repo rules).
 
 ## Screenshots
-- `redesign/screenshots/` — pending (see above); fill when the Browser pane
-  composites: 1440×900 per screen in Mono Noir, Home/Studio/Settings in the
-  other three palettes.
+- `redesign/screenshots/` — 17 captures (see above), taken on the dev server
+  (`tools/dev_serve.py`, token devtoken) at 1440×900 against the local library
+  plus the since-deleted `redesign-screenshot-demo` seed project.
