@@ -7,6 +7,7 @@ unpackaged). This runs after `tools/build_desktop.py`, on the OS that built:
 
     python tools/smoke_desktop.py server   # dist/avg-server: handshake, API, health, clean exit
     python tools/smoke_desktop.py app      # release/*-unpacked: window loads our server, no orphan after a hard kill
+    python tools/smoke_desktop.py render   # dist/avg-server renders a real project into a valid video (QA-checked)
 
 Config/library paths are redirected to a temp dir (`XDG_*` win on every OS -
 see avg/config/platform_paths.py), so nothing touches the real profile.
@@ -238,6 +239,59 @@ def smoke_app() -> None:
             xvfb.kill()
 
 
+def smoke_render() -> None:
+    """The frozen server renders a real project: the check that matters most.
+
+    The pre-render project (brief, script, images, narration, plans, captions)
+    is built here from source with the golden harness's fake network - the one
+    thing a frozen binary cannot be given - then the PACKAGED binary renders it
+    with the app's real render phase, and the video is inspected with the same
+    QA module the app ships.
+    """
+    binary = ROOT / "dist" / "avg-server" / f"avg-server{EXE}"
+    if not binary.is_file():
+        fail(f"{binary} not found - run tools/build_desktop.py first")
+    sys.path.insert(0, str(ROOT))
+    from avg.media.qa import analyze_video
+    from tests.e2e import golden
+
+    env = isolated_env()
+    # (variety, engine): the fast path, the everyday moviepy hand-off, and
+    # moviepy forced - so the bundled moviepy is exercised for certain.
+    cases = [("simple", "auto"), ("varied", "auto"), ("varied", "moviepy")]
+    projects = {}
+    for variety in ("simple", "varied"):
+        with golden.fake_network(variety):
+            project, events = golden.build_project(Path(env["AVG_OUTPUT_ROOT"]) / f"library-{variety}", through_render=False)
+        problems = golden.failures(events)
+        if problems:
+            fail(f"could not build the {variety} pre-render project: {problems}")
+        projects[variety] = project
+
+    for variety, engine in cases:
+        project = projects[variety]
+        started = time.time()
+        done = subprocess.run(
+            [str(binary), "--render-project", str(project.folder), "--setting", "fps=12",
+             "--setting", f"render_engine={engine}"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=600, check=False,
+        )
+        took = time.time() - started
+        label = f"{variety}/{engine}"
+        line = next((ln for ln in done.stdout.splitlines() if ln.startswith(("AVG_RENDERED ", "AVG_ERROR "))), "")
+        if done.returncode != 0 or not line.startswith("AVG_RENDERED "):
+            fail(f"frozen render [{label}] failed (exit {done.returncode}): {line or '(no result line)'}\n"
+                 f"--- stderr tail ---\n{done.stderr[-1500:]}")
+        output = Path(json.loads(line.split(" ", 1)[1])["output"])
+        report = analyze_video(output, expect_aspect=project.aspect_ratio)
+        bad = [f for f in report.findings if f.severity == "error"]
+        if bad or not (report.facts["has_audio"] and report.facts["has_video"]):
+            fail(f"frozen render [{label}] produced a broken video: {[f'{f.code}: {f.message}' for f in report.findings]}")
+        TIMINGS.append(f"render {label}: {took:.1f}s -> {report.facts['duration']:.1f}s, "
+                       f"{report.facts['width']}x{report.facts['height']}, {report.facts['loudness_lufs']} LUFS")
+        print("render OK:", TIMINGS[-1])
+
+
 def _annotate(level: str, mode: str, msg: str) -> None:
     if os.environ.get("GITHUB_ACTIONS"):
         flat = msg.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
@@ -245,11 +299,11 @@ def _annotate(level: str, mode: str, msg: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("server", "app"):
+    if len(sys.argv) != 2 or sys.argv[1] not in ("server", "app", "render"):
         raise SystemExit(__doc__)
     mode = sys.argv[1]
     try:
-        {"server": smoke_server, "app": smoke_app}[mode]()
+        {"server": smoke_server, "app": smoke_app, "render": smoke_render}[mode]()
     except SystemExit:
         raise  # fail() already reported
     except BaseException:

@@ -65,10 +65,23 @@ build = ["pyinstaller"]
 # `audioop-lts`: pydub 0.25.1 still does `import audioop`, which PEP 594
 # removed from the stdlib in Python 3.13. Without this the Voice phase
 # (silence removal, narration assembly) dies at import time on 3.13+.
+#
+# `moviepy` IS REQUIRED. It was once removed from here (commit 1256aa8, "size")
+# on the belief that it is only reached through the render engine's rare
+# fallback. It is not: `avg.media.vendor.avg.render_project` calls
+# `_assemble_imports()` - which imports moviepy - on its FIRST line, before it
+# chooses an engine, so without it NO render succeeds, on any engine setting.
+# The suite never noticed because every render test fakes the engine;
+# `tests/e2e/test_golden_path.py` (a real render) is what caught it. It is
+# also the real fallback for slide/whip transitions and animated overlays.
+# Size is handled in `tools/avg_server.spec` instead: moviepy's imageio-ffmpeg
+# wheel ships a second, redundant ffmpeg binary, which the frozen build drops
+# in favour of the app's own (IMAGEIO_FFMPEG_EXE, set in avg.media.environment).
 media = [
     "numpy",
     "Pillow",
     "pydub",
+    "moviepy>=2,<3",
     "audioop-lts; python_version >= '3.13'",
 ]
 [tool.pytest.ini_options]

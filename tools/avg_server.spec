@@ -72,6 +72,10 @@ hiddenimports = ["pydub", "pydub.silence", "edge_tts"]
 hiddenimports += collect_submodules("uvicorn")
 hiddenimports += collect_submodules("keyring.backends")
 hiddenimports += collect_submodules("websockets")
+# moviepy is imported lazily inside the vendored render engine, on the first
+# line of every render (see the `media` extra in pyproject.toml). Its own
+# submodules are loaded by name, so list them rather than trust analysis.
+hiddenimports += collect_submodules("moviepy")
 
 a = Analysis(
     [str(REPO_ROOT / "avg" / "server.py")],
@@ -89,6 +93,20 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+# moviepy pulls in imageio-ffmpeg, whose wheel ships a complete second ffmpeg
+# (tens of MB). The app already bundles its own, and
+# `avg.media.environment.prepend_to_path` points IMAGEIO_FFMPEG_EXE at it, so
+# this copy would be dead weight that is also never the one that was tested.
+_DEAD_FFMPEG = "imageio_ffmpeg/binaries/"
+
+
+def _keep(entry):
+    return _DEAD_FFMPEG not in entry[0].replace("\\", "/")
+
+
+a.binaries = [e for e in a.binaries if _keep(e)]
+a.datas = [e for e in a.datas if _keep(e)]
+
 pyz = PYZ(a.pure)
 
 exe = EXE(

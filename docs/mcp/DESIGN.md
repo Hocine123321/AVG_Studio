@@ -177,12 +177,15 @@ Autonomy is a per-agent/per-project setting:
 An agent amplifies whatever the app does; flaky rendering becomes flaky videos at
 scale, unattended. Before (and alongside) MCP:
 
-1. **Golden-path end-to-end test in CI on both OSes**: full eight-phase run with
-   recorded/fake providers and the **real ffmpeg render**, then assert on the
-   mp4 with ffprobe (duration, streams, resolution, audio present). Today CI
-   proves the server starts and unit tests pass; it has **never produced a real
-   video on Windows.** (To check: whether the existing recorded-fixture setup
-   covers a full offline run.)
+1. **Golden-path end-to-end test in CI on both OSes** - *built* (2026-12-14):
+   `tests/e2e/golden.py` fakes only the network (a mock `httpx` transport under
+   the real provider code, text models routed by model name), runs all eight
+   phases and the real render, and `avg.media.qa` inspects the mp4. It
+   immediately found that **no render could succeed**: moviepy had been removed
+   from the dependencies, but `render_project` imports it first thing (and the
+   ffmpeg engine hands directional pans, slide/whip transitions, vignette and
+   grain to it anyway). Fixed; `tools/smoke_desktop.py render` repeats the
+   check against the *frozen* binary via `avg-server --render-project`.
 2. **`avg/media/qa.py` - objective video QA** with no model needed: black
    frames, frozen frames, silence gaps, loudness (LUFS) and clipping, caption
    timing vs. transcript, scene-length variance, aspect/resolution. Exposed as

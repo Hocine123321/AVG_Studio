@@ -47,6 +47,7 @@ import signal
 import sys
 import threading
 from contextlib import suppress
+from pathlib import Path
 
 from avg.bootstrap import (
     HOST,
@@ -104,6 +105,19 @@ def main(argv: list[str] | None = None) -> int:
         help="(Windows) exit when this process exits; see the module docstring",
     )
     parser.add_argument(
+        "--render-project",
+        metavar="FOLDER",
+        help="render an existing project folder with the app's real render phase, then exit "
+        "(prints AVG_RENDERED / AVG_ERROR; see avg/render_cli.py)",
+    )
+    parser.add_argument(
+        "--setting",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="with --render-project: a channel setting to use (repeatable), e.g. fps=12",
+    )
+    parser.add_argument(
         "--no-parent-watch",
         action="store_true",
         help="do not exit when stdin closes (for running by hand in a terminal)",
@@ -116,6 +130,14 @@ def main(argv: list[str] | None = None) -> int:
     if (hang_after := os.environ.get("AVG_FAULTHANDLER_SECONDS")):
         with suppress(ValueError, OSError):
             faulthandler.dump_traceback_later(float(hang_after), exit=False)
+
+    if args.render_project:
+        from avg.media.environment import prepend_to_path, suppress_console_windows
+        from avg.render_cli import parse_settings, render_project_folder
+
+        prepend_to_path()
+        suppress_console_windows()
+        return render_project_folder(Path(args.render_project), parse_settings(args.setting))
 
     server = None
     try:

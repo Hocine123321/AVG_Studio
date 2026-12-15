@@ -91,6 +91,12 @@ jobs:
       - name: Smoke test - packaged app
         run: python tools/smoke_desktop.py app
 
+      # The one that matters most: the PACKAGED server renders real projects
+      # (ffmpeg fast path, moviepy hand-off, moviepy forced) into videos that
+      # pass the QA checks. This is what caught that no render worked at all.
+      - name: Smoke test - frozen render
+        run: python tools/smoke_desktop.py render
+
       - uses: actions/upload-artifact@v4
         with:
           name: installers-${{ runner.os }}
