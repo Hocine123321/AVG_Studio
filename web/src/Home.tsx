@@ -80,7 +80,7 @@ function Hero({ project, progress, onOpen, onCancel }: HeroProps) {
           {thumbBroken ? (
             <IconFrame size={26} />
           ) : (
-            <img className="washed" src={thumbnailUrl(project.id)} alt="" onError={() => setThumbBroken(true)} />
+            <img src={thumbnailUrl(project.id)} alt="" onError={() => setThumbBroken(true)} />
           )}
         </div>
 
@@ -89,7 +89,7 @@ function Hero({ project, progress, onOpen, onCancel }: HeroProps) {
             {project.title}
           </h3>
 
-          <p className="hero__meta">
+          <p className="hero__meta hero__chips">
             <span>{project.aspect_ratio}</span>
             {project.short_edge ? <span>{project.short_edge}p</span> : null}
             <span>
@@ -158,7 +158,7 @@ function JobThumb({ projectId }: { projectId: string }) {
   }
   return (
     <span className="job-row__thumb">
-      <img className="washed" src={thumbnailUrl(projectId)} alt="" onError={() => setBroken(true)} />
+      <img src={thumbnailUrl(projectId)} alt="" onError={() => setBroken(true)} />
     </span>
   );
 }
@@ -232,7 +232,7 @@ function QueuedRow({ project, position, onOpen, onCancel }: QueuedRowProps) {
           {project.title}
         </span>
         <p className="hero__meta job-row__meta">
-          <span className="chip chip--amber">Queued · {ordinal(position)}</span>
+          <span className="chip">Queued · {ordinal(position)}</span>
         </p>
       </button>
       <button type="button" className="btn btn--sm btn--ghost" onClick={() => onCancel(project.id)}>
@@ -411,8 +411,6 @@ export default function Home({
 
   return (
     <div className="home">
-      <span className="blob blob--accent drift" style={{ right: -120, top: -140, width: 420, height: 420 }} />
-      <span className="blob blob--sage" style={{ left: "38%", top: 220, width: 300, height: 300 }} />
 
       <header className="home__header">
         <div style={{ minWidth: 0 }}>

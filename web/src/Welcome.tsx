@@ -75,8 +75,6 @@ export default function Welcome({
 
   return (
     <div className="welcome">
-      <span className="blob blob--accent drift" style={{ right: -140, top: -160, width: 460, height: 460 }} />
-      <span className="blob blob--sage" style={{ left: "34%", bottom: -120, width: 320, height: 320 }} />
 
       <div className="welcome__panel">
         {step === "welcome" && (

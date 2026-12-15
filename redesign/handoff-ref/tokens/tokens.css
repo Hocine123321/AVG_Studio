@@ -1,0 +1,231 @@
+/* AVG Studio — Neutral dark studio tokens (design handoff, 2026-12-13).
+ *
+ * Drop-in replacement for the token layer of web/src/tokens.css.
+ * Four palettes, switched with data-palette on <html>:
+ *   mono (Mono Noir, DEFAULT) · midnight · orchid · daylight (light)
+ * Mono Noir is also :root, so the app is correct before any script runs.
+ *
+ * The selectors are html[data-palette=...] on purpose: :root and
+ * [data-palette] have the same specificity, so a plain [data-palette]
+ * block placed before :root would lose to it.
+ *
+ * Legacy Organic Night names (--canvas, --surface, --sage, --bad, ...) are
+ * aliased to the new tokens at the bottom, so existing rules in tokens.css
+ * pick up the new look before each component is restyled. Remove an alias
+ * once nothing references it.
+ */
+
+:root,
+html[data-palette="mono"] {
+  /* Mono Noir — dark · default */
+  color-scheme: dark;
+  --bg: #0A0A0B;
+  --panel: #131315;
+  --raised: #1C1C1F;
+  --inset: #070708;
+  --stage: #000000;
+  --hover: #2A2A2E;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.14);
+  --line-input: rgba(255,255,255,0.38);
+  --text: #F5F5F6;
+  --muted: #A0A0A8;
+  --faint: #7C7C85;
+  --accent: #F5F5F7;
+  --accent-hover: #FFFFFF;
+  --on-accent: #0A0A0B;
+  --accent-media: #F5F5F7;
+  --accent-bg: rgba(245,245,247,0.1);
+  --accent-line: rgba(245,245,247,0.4);
+  --accent-dim: rgba(245,245,247,0.25);
+  --accent-glow: rgba(245,245,247,0.22);
+  --done: #5FD68F;
+  --done-bg: rgba(95,214,143,0.1);
+  --failed: #FF6B5E;
+  --failed-bg: rgba(255,107,94,0.1);
+  --failed-line: rgba(255,107,94,0.35);
+  --warn: #F0B93E;
+  --warn-bg: rgba(240,185,62,0.1);
+  --tint: rgba(255,255,255,0.06);
+  --tint-2: rgba(255,255,255,0.08);
+  --tint-faint: rgba(255,255,255,0.02);
+  --scrim: rgba(10,10,11,0.72);
+}
+
+html[data-palette="midnight"] {
+  /* Midnight — dark */
+  color-scheme: dark;
+  --bg: #0E1320;
+  --panel: #151B2B;
+  --raised: #1D2538;
+  --inset: #0B101B;
+  --stage: #080B13;
+  --hover: #27304A;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.14);
+  --line-input: rgba(255,255,255,0.38);
+  --text: #EEF2FA;
+  --muted: #98A3BD;
+  --faint: #7A86A3;
+  --accent: #86A8FF;
+  --accent-hover: #A3BDFF;
+  --on-accent: #0A1230;
+  --accent-media: #86A8FF;
+  --accent-bg: rgba(134,168,255,0.1);
+  --accent-line: rgba(134,168,255,0.4);
+  --accent-dim: rgba(134,168,255,0.25);
+  --accent-glow: rgba(134,168,255,0.22);
+  --done: #5FD3A0;
+  --done-bg: rgba(95,211,160,0.1);
+  --failed: #F2706F;
+  --failed-bg: rgba(242,112,111,0.1);
+  --failed-line: rgba(242,112,111,0.35);
+  --warn: #E9B949;
+  --warn-bg: rgba(233,185,73,0.1);
+  --tint: rgba(255,255,255,0.06);
+  --tint-2: rgba(255,255,255,0.08);
+  --tint-faint: rgba(255,255,255,0.02);
+  --scrim: rgba(14,19,32,0.72);
+}
+
+html[data-palette="orchid"] {
+  /* Orchid Noir — dark */
+  color-scheme: dark;
+  --bg: #17101B;
+  --panel: #201727;
+  --raised: #2B2034;
+  --inset: #120C16;
+  --stage: #0C070F;
+  --hover: #382A44;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.14);
+  --line-input: rgba(255,255,255,0.38);
+  --text: #F6EEF8;
+  --muted: #B3A0BC;
+  --faint: #8C7897;
+  --accent: #EE82D6;
+  --accent-hover: #F5A0E2;
+  --on-accent: #2A0725;
+  --accent-media: #EE82D6;
+  --accent-bg: rgba(238,130,214,0.1);
+  --accent-line: rgba(238,130,214,0.4);
+  --accent-dim: rgba(238,130,214,0.25);
+  --accent-glow: rgba(238,130,214,0.22);
+  --done: #62D69A;
+  --done-bg: rgba(98,214,154,0.1);
+  --failed: #FF6A4D;
+  --failed-bg: rgba(255,106,77,0.1);
+  --failed-line: rgba(255,106,77,0.35);
+  --warn: #F0B93E;
+  --warn-bg: rgba(240,185,62,0.1);
+  --tint: rgba(255,255,255,0.06);
+  --tint-2: rgba(255,255,255,0.08);
+  --tint-faint: rgba(255,255,255,0.02);
+  --scrim: rgba(23,16,27,0.72);
+}
+
+html[data-palette="daylight"] {
+  /* Daylight — light */
+  color-scheme: light;
+  --bg: #F4F2EE;
+  --panel: #FFFFFF;
+  --raised: #EFECE6;
+  --inset: #F8F7F4;
+  --stage: #DEDAD2;
+  --hover: #E3DFD7;
+  --line: rgba(27,31,42,0.12);
+  --line-strong: rgba(27,31,42,0.22);
+  --line-input: rgba(27,31,42,0.58);
+  --text: #1B1F2A;
+  --muted: #565C6B;
+  --faint: #757B89;
+  --accent: #0B7285;
+  --accent-hover: #0A5F6F;
+  --on-accent: #FFFFFF;
+  --accent-media: #5CD1E6;
+  --accent-bg: rgba(11,114,133,0.09);
+  --accent-line: rgba(11,114,133,0.45);
+  --accent-dim: rgba(11,114,133,0.25);
+  --accent-glow: rgba(11,114,133,0.22);
+  --done: #2F7D32;
+  --done-bg: rgba(47,125,50,0.09);
+  --failed: #C23B2E;
+  --failed-bg: rgba(194,59,46,0.09);
+  --failed-line: rgba(194,59,46,0.4);
+  --warn: #8F5A00;
+  --warn-bg: rgba(143,90,0,0.1);
+  --tint: rgba(27,31,42,0.06);
+  --tint-2: rgba(27,31,42,0.09);
+  --tint-faint: rgba(27,31,42,0.03);
+  --scrim: rgba(244,242,238,0.62);
+}
+
+/* Palette-independent tokens */
+:root {
+  /* Footage, thumbnails, captions and overlays on media stay dark in every palette */
+  --media: #0E0F11;
+  --on-media: #F2F3F5;
+  --media-tag: rgba(14, 15, 17, 0.78);
+
+  /* Type */
+  --font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fs-xs: 11px;   /* kickers, labels, badges (uppercase, +0.08em tracking for kickers) */
+  --fs-sm: 12px;   /* meta, help, chips, small buttons */
+  --fs-md: 13px;   /* body, buttons, inputs, rows */
+  --fs-lg: 14px;   /* card titles, emphasised rows */
+  --fs-xl: 18px;   /* live-render / section titles */
+  --fs-2xl: 24px;  /* page titles (h1), overview values */
+  --fs-3xl: 40px;  /* big progress percentage */
+
+  /* Spacing — 8px grid, 4px half-step */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
+
+  /* Radii */
+  --r-s: 6px;    /* controls, badges, chips, thumbnails, rail items */
+  --r-m: 10px;   /* cards, panels, popovers, quick panel */
+  --r-xs: 4px;   /* tiny tags on thumbnails, checkboxes, count chips */
+
+  /* Control sizes */
+  --ctl-h: 32px;
+  --ctl-h-sm: 28px;
+  --rail-w: 64px;
+  --topbar-h: 48px;
+
+  /* Motion — keep the existing --motion-scale mechanism from theme.ts */
+  --dur-fast: 150ms;
+}
+
+/* Compatibility aliases for the Organic Night token names still used by
+ * rules in web/src/tokens.css. They resolve per palette automatically. */
+:root {
+  --canvas: var(--bg);
+  --surface: var(--raised);
+  --surface-2: var(--hover);
+  --line-2: var(--line-strong);
+  --dim: var(--faint);
+  --accent-soft: var(--accent-hover);
+  --accent-deep: var(--accent-bg);
+  --sage: var(--done);
+  --sage-deep: var(--done-bg);
+  --bad: var(--failed);
+  --bad-deep: var(--failed-bg);
+
+  --radius-sm: var(--r-s);
+  --radius: var(--r-m);
+  --radius-md: var(--r-m);
+  --radius-lg: var(--r-m);
+  --radius-xl: var(--r-m);
+
+  /* Flat design: no drop shadows */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --top-sheen: none;
+
+  --font-heading: var(--font-ui);
+  --font-body: var(--font-ui);
+}

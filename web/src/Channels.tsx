@@ -340,7 +340,7 @@ export default function Channels() {
                   </button>
                   <button
                     type="button"
-                    className="btn btn--ghost btn--sm"
+                    className="btn btn--ghost btn--danger btn--sm"
                     onClick={() => {
                       setDeleteError(null);
                       setConfirmDeleteId(channel.id);

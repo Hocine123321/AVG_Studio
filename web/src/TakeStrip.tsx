@@ -23,9 +23,9 @@ function resolveStatus(take: Take, forcedRunning: boolean): ChipStatus {
 
 function dotColor(status: ChipStatus): string {
   if (status === "running") return "var(--accent)";
-  if (status === "done") return "var(--sage)";
-  if (status === "failed") return "var(--bad)";
-  return "var(--dim)";
+  if (status === "done") return "var(--done)";
+  if (status === "failed") return "var(--failed)";
+  return "var(--faint)";
 }
 
 function totalDurationMs(take: Take): number {

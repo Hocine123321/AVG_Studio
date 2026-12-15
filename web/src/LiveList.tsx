@@ -12,7 +12,7 @@ import {
 } from "./api";
 import Select from "./Select";
 import { DeferredInput } from "./fields/DeferredInput";
-import { IconCheck, IconPlus } from "./Icons";
+import { IconCheck, IconPlus, IconStar } from "./Icons";
 
 /**
  * The Live List: which models and voices the settings pickers are allowed
@@ -45,7 +45,9 @@ const SOURCE_LABEL: Record<LiveEntry["source"], string> = {
 
 function sourceClass(source: LiveEntry["source"]): string {
   if (source === "probed") return "chip chip--ok";
-  if (source === "manual") return "chip chip--amber";
+  // "Added by you" is the user's own action: the accent, not --warn (which
+  // chip--amber now carries exclusively for needs-review states).
+  if (source === "manual") return "chip chip--accent";
   // Deliberately not chip--ok: a suggestion is an opinion, and must not
   // wear the same colour as something a probe proved.
   if (source === "suggested") return "chip chip--accent";
@@ -480,7 +482,7 @@ export default function LiveList() {
                 title="Favourites are offered first"
                 onClick={() => void patch(entry, { favourite: !entry.favourite })}
               >
-                ★
+                <IconStar size={16} />
               </button>
 
               <div className="livelist__id">

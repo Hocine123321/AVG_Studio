@@ -1,5 +1,5 @@
 import { IconChannels, IconChevron, IconFilm, IconMoon, IconPlus, IconPulse, IconSliders, IconSun } from "./Icons";
-import type { Theme } from "./theme";
+import type { Palette } from "./theme";
 
 export type RailSection = "home" | "studio" | "create" | "channels" | "settings" | "health";
 
@@ -20,8 +20,8 @@ export interface RailProps {
   onHealth: () => void;
   /** Owned by `App.tsx` (not this component) so the same choice also
    * applies to the welcome screens, which render before Rail ever mounts. */
-  theme: Theme;
-  onToggleTheme: () => void;
+  palette: Palette;
+  onToggleDayNight: () => void;
   /** The Quick panel's own open/closed state and toggle, per Slice 18
    * spec §1's recorded safe default: the `<` sits at the sidebar's own
    * outer edge, not as one of the 48px `.rail__item` icons in the main
@@ -55,12 +55,14 @@ export default function Rail({
   onChannels,
   onSettings,
   onHealth,
-  theme,
-  onToggleTheme,
+  palette,
+  onToggleDayNight,
   quickPanelOpen,
   onToggleQuickPanel,
 }: RailProps) {
-  const night = theme === "night";
+  // The button shows the CURRENT mode: moon on the three dark palettes,
+  // sun on Daylight (SPEC §6.7). Clicking toggles Daylight <-> last dark.
+  const daylight = palette === "daylight";
 
   return (
     <nav className="rail" aria-label="Sections">
@@ -93,6 +95,8 @@ export default function Rail({
       >
         <IconChevron />
       </button>
+
+      <span className="rail__sep" aria-hidden="true" />
 
       <button
         type="button"
@@ -147,14 +151,15 @@ export default function Rail({
       <button
         type="button"
         className="rail__item rail__item--mini"
-        onClick={onToggleTheme}
-        title={night ? "Switch to day" : "Switch to night"}
-        aria-label={night ? "Switch to day" : "Switch to night"}
-        aria-pressed={!night}
+        onClick={onToggleDayNight}
+        title={daylight ? "Switch to night" : "Switch to day"}
+        aria-label={daylight ? "Switch to night" : "Switch to day"}
+        aria-pressed={daylight}
       >
-        {/* A filled accent disc, per the 3rd redesign: it reads as a
-            switch rather than as another place to navigate to. */}
-        <span className="rail__toggle-disc">{night ? <IconMoon size={11} /> : <IconSun size={11} />}</span>
+        {/* A filled accent disc: it reads as a switch rather than as
+            another place to navigate to. Moon on dark palettes, sun on
+            Daylight — the icon names the mode you are IN (SPEC §6.7). */}
+        <span className="rail__toggle-disc">{daylight ? <IconSun size={11} /> : <IconMoon size={11} />}</span>
       </button>
 
       <button

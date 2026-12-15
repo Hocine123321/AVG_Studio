@@ -1,94 +1,198 @@
 /*
- * AVG Studio — Organic Night.
+ * AVG Studio — Neutral dark studio (design handoff 2026-12-13, SPEC.md).
  *
- * Derived from the Organic design system (cream ground, terracotta accent,
- * sage second voice, Caprasimo display over Figtree, over-rounded shapes).
- * The app ships DARK by default — "Organic Night" — because the user spends
- * this app's time judging images and grades, and bright chrome around a 9:16
- * frame lies about exposure. Night is not an inversion bolted on afterwards:
- * both themes are generated from the same OKLCH ramps, so a sage "done" dot
- * carries the same visual weight in either.
+ * Replaces the Organic Night look: Inter everywhere, flat surfaces, hairline
+ * borders, 6/10px radii, no shadows, Lucide icons. Four palettes switched
+ * with `data-palette` on <html> (see theme.ts):
+ *   mono (Mono Noir, DEFAULT) · midnight · orchid · daylight (light)
+ * Mono Noir is also :root, so the app is correct before any script runs.
  *
- * Every class name from the previous build is preserved, so swapping this
- * file alone reskins the whole app without touching a single .tsx. The .tsx
- * changes that ship alongside it add structure this file cannot: the phase
- * spine's connected nodes, the channel filter, and the theme switch.
+ * The selectors are html[data-palette=...] on purpose: :root and
+ * [data-palette] have the same specificity, so a plain [data-palette]
+ * block placed before :root would lose to it.
  *
- * Amber-means-one-thing is relaxed here on purpose. Organic is a warm system
- * and terracotta is its voice, so the accent carries identity as well as
- * "happening right now"; SAGE is what now distinguishes finished work, and
- * the pulsing halo (never colour alone) is what marks the live phase.
+ * Legacy Organic Night names (--bg, --raised, --done, --failed, ...) are
+ * aliased to the new tokens further down, so existing rules pick up the new
+ * look before each component is restyled. Remove an alias once nothing
+ * references it (`grep -- --done web/src/tokens.css` and friends).
  */
 
 /* ── Font Faces ─────────────────────────────────────────────
-   Self-hosted so the app's identity survives with no internet.
-   Downloaded from Google Fonts (latin subset), served from web/public/fonts.
+   Self-hosted so the app's identity survives with no internet, served from
+   web/public/fonts. Do NOT replace this with an @import from Google Fonts:
+   a desktop app must not wait on a network round trip before first paint,
+   must not ping Google on every launch, and offline the whole design
+   silently falls back to system fonts.
 
-   Do NOT replace this with an @import from fonts.googleapis.com: a desktop
-   app must not wait on a network round trip before first paint, must not
-   ping Google on every launch, and offline the whole design silently falls
-   back to Georgia and Segoe UI.
-
-   Figtree is a VARIABLE font - one file covers 400-700, which is why there
-   is a single figtree-var.woff2 rather than one file per weight. */
+   Inter is a VARIABLE font - one file covers 100-900, which is why there
+   is a single inter-var.ttf rather than one file per weight. */
 
 @font-face {
-  font-family: "Caprasimo";
+  font-family: "Inter";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/caprasimo-400.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Figtree";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/figtree-var.woff2") format("woff2-variations");
+  src: url("/fonts/inter-var.ttf") format("truetype");
 }
 
 /* ── Design Tokens ──────────────────────────────────────── */
 
+:root,
+html[data-palette="mono"] {
+  /* Mono Noir — dark · default */
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --panel: #131315;
+  --raised: #1c1c1f;
+  --inset: #070708;
+  --stage: #000000;
+  --hover: #2a2a2e;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-input: rgba(255, 255, 255, 0.38);
+  --text: #f5f5f6;
+  --muted: #a0a0a8;
+  --faint: #7c7c85;
+  --accent: #f5f5f7;
+  --accent-hover: #ffffff;
+  --on-accent: #0a0a0b;
+  --accent-media: #f5f5f7;
+  --accent-bg: rgba(245, 245, 247, 0.1);
+  --accent-line: rgba(245, 245, 247, 0.4);
+  --accent-dim: rgba(245, 245, 247, 0.25);
+  --accent-glow: rgba(245, 245, 247, 0.22);
+  --done: #5fd68f;
+  --done-bg: rgba(95, 214, 143, 0.1);
+  --failed: #ff6b5e;
+  --failed-bg: rgba(255, 107, 94, 0.1);
+  --failed-line: rgba(255, 107, 94, 0.35);
+  --warn: #f0b93e;
+  --warn-bg: rgba(240, 185, 62, 0.1);
+  --tint: rgba(255, 255, 255, 0.06);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-faint: rgba(255, 255, 255, 0.02);
+  --scrim: rgba(10, 10, 11, 0.72);
+}
+
+html[data-palette="midnight"] {
+  /* Midnight — dark */
+  color-scheme: dark;
+  --bg: #0e1320;
+  --panel: #151b2b;
+  --raised: #1d2538;
+  --inset: #0b101b;
+  --stage: #080b13;
+  --hover: #27304a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-input: rgba(255, 255, 255, 0.38);
+  --text: #eef2fa;
+  --muted: #98a3bd;
+  --faint: #7a86a3;
+  --accent: #86a8ff;
+  --accent-hover: #a3bdff;
+  --on-accent: #0a1230;
+  --accent-media: #86a8ff;
+  --accent-bg: rgba(134, 168, 255, 0.1);
+  --accent-line: rgba(134, 168, 255, 0.4);
+  --accent-dim: rgba(134, 168, 255, 0.25);
+  --accent-glow: rgba(134, 168, 255, 0.22);
+  --done: #5fd3a0;
+  --done-bg: rgba(95, 211, 160, 0.1);
+  --failed: #f2706f;
+  --failed-bg: rgba(242, 112, 111, 0.1);
+  --failed-line: rgba(242, 112, 111, 0.35);
+  --warn: #e9b949;
+  --warn-bg: rgba(233, 185, 73, 0.1);
+  --tint: rgba(255, 255, 255, 0.06);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-faint: rgba(255, 255, 255, 0.02);
+  --scrim: rgba(14, 19, 32, 0.72);
+}
+
+html[data-palette="orchid"] {
+  /* Orchid Noir — dark */
+  color-scheme: dark;
+  --bg: #17101b;
+  --panel: #201727;
+  --raised: #2b2034;
+  --inset: #120c16;
+  --stage: #0c070f;
+  --hover: #382a44;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-input: rgba(255, 255, 255, 0.38);
+  --text: #f6eef8;
+  --muted: #b3a0bc;
+  --faint: #8c7897;
+  --accent: #ee82d6;
+  --accent-hover: #f5a0e2;
+  --on-accent: #2a0725;
+  --accent-media: #ee82d6;
+  --accent-bg: rgba(238, 130, 214, 0.1);
+  --accent-line: rgba(238, 130, 214, 0.4);
+  --accent-dim: rgba(238, 130, 214, 0.25);
+  --accent-glow: rgba(238, 130, 214, 0.22);
+  --done: #62d69a;
+  --done-bg: rgba(98, 214, 154, 0.1);
+  --failed: #ff6a4d;
+  --failed-bg: rgba(255, 106, 77, 0.1);
+  --failed-line: rgba(255, 106, 77, 0.35);
+  --warn: #f0b93e;
+  --warn-bg: rgba(240, 185, 62, 0.1);
+  --tint: rgba(255, 255, 255, 0.06);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-faint: rgba(255, 255, 255, 0.02);
+  --scrim: rgba(23, 16, 27, 0.72);
+}
+
+html[data-palette="daylight"] {
+  /* Daylight — light */
+  color-scheme: light;
+  --bg: #f4f2ee;
+  --panel: #ffffff;
+  --raised: #efece6;
+  --inset: #f8f7f4;
+  --stage: #dedad2;
+  --hover: #e3dfd7;
+  --line: rgba(27, 31, 42, 0.12);
+  --line-strong: rgba(27, 31, 42, 0.22);
+  --line-input: rgba(27, 31, 42, 0.58);
+  --text: #1b1f2a;
+  --muted: #565c6b;
+  --faint: #757b89;
+  --accent: #0b7285;
+  --accent-hover: #0a5f6f;
+  --on-accent: #ffffff;
+  --accent-media: #5cd1e6;
+  --accent-bg: rgba(11, 114, 133, 0.09);
+  --accent-line: rgba(11, 114, 133, 0.45);
+  --accent-dim: rgba(11, 114, 133, 0.25);
+  --accent-glow: rgba(11, 114, 133, 0.22);
+  --done: #2f7d32;
+  --done-bg: rgba(47, 125, 50, 0.09);
+  --failed: #c23b2e;
+  --failed-bg: rgba(194, 59, 46, 0.09);
+  --failed-line: rgba(194, 59, 46, 0.4);
+  --warn: #8f5a00;
+  --warn-bg: rgba(143, 90, 0, 0.1);
+  --tint: rgba(27, 31, 42, 0.06);
+  --tint-2: rgba(27, 31, 42, 0.09);
+  --tint-faint: rgba(27, 31, 42, 0.03);
+  --scrim: rgba(244, 242, 238, 0.62);
+}
+
+/* Palette-independent tokens */
 :root {
-  /* ---- Organic role tokens, night ---- */
-  --canvas: #1c1a16;
-  --panel: #211f19;
-  --surface: #26231d;
-  --surface-2: #302c24;
-  --line: rgba(242, 235, 221, 0.09);
-  --line-2: rgba(242, 235, 221, 0.17);
+  /* Footage, thumbnails, captions and overlays on media stay dark in every palette */
+  --media: #0e0f11;
+  --on-media: #f2f3f5;
+  --media-tag: rgba(14, 15, 17, 0.78);
 
-  --text: #f2ebdd;
-  --muted: #a2988a;
-  --dim: #6f675c;
-
-  /* terracotta — identity and "happening right now" */
-  --accent: #e08a4e;
-  --accent-soft: #f6a06b;
-  --accent-deep: #4a2d18;
-
-  /* sage — the second voice: finished, verified, settled */
-  --sage: #aebf92;
-  --sage-deep: #313a25;
-
-  /* failure — an OKLCH sibling of the accent hue, not a stock red */
-  --bad: #e0776a;
-  --bad-deep: #4a221d;
-
-  --radius-sm: 12px;
-  --radius: 20px;
-  --radius-lg: 28px;
-  --radius-xl: 30px;
-
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.34);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.46);
-
-  --top-sheen: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
-
-  --font-heading: "Caprasimo", Georgia, serif;
-  --font-body: "Figtree", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* Type */
+  --font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-heading: var(--font-ui);
+  --font-body: var(--font-ui);
   /* Referenced by .artifact-log__body (the take-log viewer) since that
      rule was first written, but never actually defined - found during a
      bug/inconsistency pass: an undefined custom property with no
@@ -102,10 +206,10 @@
   --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
 
   /* density — flipped wholesale by [data-density] */
-  --pad: 26px;
-  --gap: 18px;
-  --cardmin: 188px;
-  --row: 48px;
+  --pad: 24px;
+  --gap: 16px;
+  --cardmin: 400px;
+  --row: 40px;
 
   /* Scales every transition and animation duration. Set from the
      `motion_scale` setting by Settings.tsx; 1 is full, 0.5 reduced, 0 none.
@@ -114,39 +218,37 @@
   --motion-scale: 1;
 }
 
-[data-theme="day"] {
-  --canvas: #f5ead8;
-  --panel: #f0e5d1;
-  --surface: #ebddc5;
-  --surface-2: #e3d4ba;
-  --line: rgba(32, 30, 29, 0.1);
-  --line-2: rgba(32, 30, 29, 0.2);
+/* Palette-independent scale tokens (SPEC §3.3–3.4) */
+:root {
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 18px;
+  --fs-2xl: 24px;
+  --fs-3xl: 40px;
 
-  --text: #201e1d;
-  --muted: #645c50;
-  --dim: #a19786;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
 
-  --accent: #b2622d;
-  --accent-soft: #8c491a;
-  --accent-deep: #ffe1d0;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-xs: 4px;
 
-  --sage: #728157;
-  --sage-deep: #e1eecc;
-
-  --bad: #a33f31;
-  --bad-deep: #ffdfd8;
-
-  --shadow-sm: 0 1px 2px rgba(46, 43, 37, 0.14);
-  --shadow-md: 0 3px 10px rgba(46, 43, 37, 0.16);
-  --shadow-lg: 0 12px 32px rgba(46, 43, 37, 0.22);
-
-  --top-sheen: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  --ctl-h: 32px;
+  --ctl-h-sm: 28px;
+  --rail-w: 64px;
+  --topbar-h: 48px;
+  --dur-fast: 150ms;
 }
 
 [data-density="tight"] {
   --pad: 15px;
   --gap: 10px;
-  --cardmin: 156px;
+  --cardmin: 320px;
   --row: 36px;
 }
 
@@ -164,11 +266,12 @@ body,
 
 body {
   margin: 0;
-  background: var(--canvas);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -177,14 +280,24 @@ h2,
 h3,
 h4 {
   font-family: var(--font-heading);
-  font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
-button {
+h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+button,
+input,
+select,
+textarea {
   font-family: var(--font-body);
+  font-size: inherit;
+  color: inherit;
 }
 
 img {
@@ -193,13 +306,12 @@ img {
 }
 
 a {
-  color: var(--accent);
+  color: var(--text);
   text-decoration: none;
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--accent-soft);
   text-decoration: underline;
 }
 
@@ -216,10 +328,8 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Cascadia is gone. Figtree's tabular figures carry every timecode,
-   percentage, duration and byte count — the data reads as part of the
-   design instead of as a terminal pasted into it. Class name kept so no
-   caller has to change. */
+/* Inter's tabular figures carry every timecode, percentage, duration and
+   byte count without jitter. Class name kept so no caller has to change. */
 .mono {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -230,43 +340,52 @@ a:hover {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line);
+  font-size: 12px;
   color: var(--muted);
   background: transparent;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
+.chip b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Warning / needs-review uses --warn, never the accent (SPEC §3.2). This
+   class carried the old terracotta "amber" role; running states use
+   .chip--accent instead, queued states stay neutral (§4.6). */
 .chip--amber {
   border-color: transparent;
-  background: var(--accent-deep);
-  color: var(--accent-soft);
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .chip--ok {
   border-color: transparent;
-  background: var(--sage-deep);
-  color: var(--sage);
+  background: var(--done-bg);
+  color: var(--done);
 }
 
 .chip--bad {
   border-color: transparent;
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
-/* An AI's opinion, not a measurement or the user's own action - so it gets
-   neither `chip--ok`'s "proven" fill nor `chip--amber`'s "you did this"
-   fill. The accent as identity, on an outline, per `tokens.css`'s own
-   header: present, but visibly the lightest-weight of the four. */
+/* Running / accent badge (SPEC §4.6): accent fill at 10%, accent text.
+   Also the Live List's "suggested" provenance chip: an AI's opinion, not a
+   measurement or the user's own action, so it stays the lightest-weight
+   of the status fills. */
 .chip--accent {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background: transparent;
-  color: var(--accent-soft);
+  border-color: transparent;
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 /* A `.chip` that is also a filter toggle - the Live List's provenance
@@ -278,82 +397,107 @@ a:hover {
 }
 
 .chip--toggle:hover {
-  border-color: var(--line-2);
+  border-color: var(--line-strong);
   color: var(--text);
 }
 
 .chip--toggle-on {
-  border-color: transparent;
-  background: var(--accent-deep);
-  color: var(--accent-soft);
+  background: var(--accent-bg);
+  border-color: var(--accent-line);
+  color: var(--accent);
 }
 
+/* Buttons (SPEC §4.3): secondary is the default raised fill; primary is the
+   single filled accent action per view; ghost is bare until hovered. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: var(--font-heading);
-  font-size: 13.5px;
-  line-height: 1.2;
-  min-height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
   color: var(--text);
-  background: transparent;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.16s, border-color 0.16s, color 0.16s;
+  transition: background calc(0.15s * var(--motion-scale));
 }
 
 .btn:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--hover);
 }
 
 .btn:active {
-  background: color-mix(in srgb, var(--text) 14%, transparent);
+  background: var(--hover);
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: var(--raised);
 }
 
 .btn--primary {
   background: var(--accent);
   border-color: transparent;
-  color: var(--canvas);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 .btn--primary:hover {
-  background: var(--accent-soft);
+  background: var(--accent-hover);
 }
 
 .btn--primary:active {
-  background: var(--accent-soft);
-  filter: brightness(0.92);
+  background: var(--accent-hover);
+}
+
+.btn--primary:disabled:hover {
+  background: var(--accent);
 }
 
 .btn--ghost {
+  background: transparent;
   border-color: transparent;
   color: var(--muted);
 }
 
 .btn--ghost:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.btn--ghost:disabled:hover {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn--danger {
+  color: var(--failed);
+}
+
+.btn--danger:hover {
+  color: var(--failed);
 }
 
 .btn--sm {
-  min-height: 32px;
-  font-size: 12.5px;
-  padding: 0 14px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
@@ -363,9 +507,9 @@ a:hover {
   .pulse {
     animation: avg-pulse calc(1.9s * var(--motion-scale)) ease-in-out infinite;
   }
-  .halo {
-    animation: avg-halo calc(2.2s * var(--motion-scale)) ease-out infinite;
-  }
+  /* `.halo` is retired with the glow it animated (SPEC §3.2: no glows on
+     chrome); it stays as a no-op class so the Studio phase node that still
+     carries it keeps its accent fill without the shadow pulse. */
   .drift {
     animation: avg-drift calc(22s * var(--motion-scale)) ease-in-out infinite;
   }
@@ -383,16 +527,6 @@ a:hover {
   }
 }
 
-@keyframes avg-halo {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 9px transparent;
-  }
-}
-
 @keyframes avg-drift {
   0%,
   100% {
@@ -405,34 +539,32 @@ a:hover {
 
 .lbl {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--muted);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   margin: 0;
 }
 
-/* Soft circular decoration — the system asks for round shapes with air.
-   Purely ornamental, always pointer-events:none. */
+.lbl svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Decorative blobs are removed in the neutral studio look (SPEC §3.2).
+   The elements stay in the DOM where screens still render them, but they
+   paint nothing; screens drop the nodes as they are restyled. */
 .blob {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 
-.blob--accent {
-  background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 68%);
-}
-
-.blob--sage {
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--sage) 12%, transparent), transparent 70%);
-}
-
-/* Every content still goes through this — the system's `.washed` rule. */
+/* Footage is shown as-is: no wash filter (SPEC §3.2). */
 .washed {
-  filter: saturate(0.62) contrast(0.86) brightness(1.05);
+  filter: none;
 }
 
 /* ---- app shell ---- */
@@ -440,7 +572,7 @@ a:hover {
 .app-shell {
   height: 100%;
   display: flex;
-  background: var(--canvas);
+  background: var(--bg);
 }
 
 .app-shell__main {
@@ -462,14 +594,55 @@ a:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* Clears the status pill's band (top 14px, ~35px tall). The pill floats
-     over this area, and without the gutter it sat on top of whatever each
-     screen right-aligns in its header - on Studio that is the primary
-     action, which a status readout must never cover. Reserved here once
-     rather than per screen, so a screen added later cannot reintroduce the
-     collision. The pill ends at 49px; this leaves air below it rather than
-     letting a header sit flush against its edge. */
-  padding-top: 34px;
+  /* The status pill used to float over this area, which reserved a 34px
+     gutter here. It now lives in the top bar (TopBar.tsx, SPEC §4.1), so
+     content starts flush below the bar and screens own their 24px page
+     padding. */
+  padding-top: 0;
+}
+
+/* ---- top bar (SPEC §4.1) ---- */
+
+.topbar {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: relative;
+  z-index: 6;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.crumb b {
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.crumb svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+  transform: rotate(-90deg);
+  flex: none;
+}
+
+.topbar__r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* The screen's animated wrapper (App.tsx). It exists so `.screen-enter`'s
@@ -511,7 +684,7 @@ a:hover {
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--canvas);
+  background: var(--bg);
   padding: 40px;
 }
 
@@ -528,23 +701,27 @@ a:hover {
 
 .welcome__kicker {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--muted);
   margin: 0;
 }
 
 .welcome__headline {
-  font-family: var(--font-heading);
-  font-size: 44px;
-  line-height: 1.08;
+  font-family: var(--font-ui);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin: 0;
   text-wrap: balance;
 }
 
 .welcome__lede {
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 24px;
   color: var(--muted);
   margin: 0;
   max-width: 46ch;
@@ -552,14 +729,14 @@ a:hover {
 }
 
 .welcome__hint {
-  font-size: 13px;
-  color: var(--dim);
+  font-size: 12px;
+  color: var(--muted);
   margin: -6px 0 0;
 }
 
 .welcome__error {
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
   margin: 0;
 }
 
@@ -572,24 +749,23 @@ a:hover {
 }
 
 .btn--lg {
-  min-height: 46px;
-  padding: 0 26px;
-  font-size: 15px;
+  height: 36px;
+  padding: 0 16px;
 }
 
 /* ---- rail ---- */
 
 .rail {
-  width: 74px;
+  width: 64px;
   flex-shrink: 0;
   position: relative;
-  background: var(--panel);
+  background: var(--bg);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 16px 0;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* A real `<button>` since Slice 19 Task 13 (it is the app's primary
@@ -597,56 +773,67 @@ a:hover {
    the browser's own button defaults, which this rule didn't need to state
    while it was a `<div>`. */
 .rail__logo {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border-radius: 14px;
+  border-radius: var(--r-s);
   background: var(--accent);
-  color: var(--canvas);
+  color: var(--on-accent);
   display: grid;
   place-items: center;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  margin-bottom: 14px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 32px;
   border: 0;
   cursor: pointer;
-  transition: background 0.18s;
+  transition: background calc(0.15s * var(--motion-scale));
 }
 
 .rail__logo:hover {
-  background: var(--accent-soft);
+  background: var(--accent-hover);
 }
 
-/* The Quick panel's own open/close toggle (Slice 18 spec §1) - rendered at
-   the rail's own outer edge, vertically CENTERED on the "A" logo (Slice 24 -
-   `top: 78px` put it inside the Create Video button's own row instead,
-   which is the bug the item reported; `22px` is the logo's own vertical
-   center: `16px` rail padding + half of the logo's `38px` height, minus
-   half this toggle's `26px` height). Deliberately NOT one of the 48px
-   `.rail__item` icons since it belongs to a different, cross-cutting
-   concern (a global panel toggle, not a section of the app).
-   Half-overlapping the rail's own right border, the same "floating tab"
-   affordance a collapse control reads as everywhere else it appears. */
+/* On Home the logo tile carries the 2px accent outline (SPEC §4.1). */
+.rail__logo[aria-current="page"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The Quick panel's own open/close toggle (Slice 18 spec §1). In the
+   neutral studio shell it sits in the rail's own flow under the logo
+   (SPEC §4.1: 32x24, line-strong border, chevron) rather than floating on
+   the rail edge as the old pull-tab did; open state turns accent with an
+   accent-bg fill. Same button, same aria-expanded behaviour. */
 .quickpanel-toggle {
-  position: absolute;
-  top: 22px;
-  right: -13px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  color: var(--dim);
+  width: 32px;
+  height: 24px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
-  transition: color calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale));
+  box-shadow: none;
+  transition: color calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale)), background calc(0.15s * var(--motion-scale));
 }
 
 .quickpanel-toggle:hover {
   color: var(--text);
+}
+
+.quickpanel-toggle[aria-expanded="true"] {
+  color: var(--accent);
   border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.rail__sep {
+  width: 24px;
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
 }
 
 .quickpanel-toggle svg {
@@ -658,22 +845,27 @@ a:hover {
 }
 
 .rail__item {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  color: var(--dim);
+  color: var(--muted);
   position: relative;
   border: 0;
   background: transparent;
   cursor: pointer;
-  transition: background 0.18s, color 0.18s;
+  transition: background calc(0.15s * var(--motion-scale)), color calc(0.15s * var(--motion-scale));
+}
+
+.rail__item svg {
+  width: 20px;
+  height: 20px;
 }
 
 .rail__item:hover:not(:disabled) {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--raised);
 }
 
 .rail__item:disabled {
@@ -682,18 +874,18 @@ a:hover {
 }
 
 .rail__item--on {
-  color: var(--text);
-  background: var(--surface-2);
+  color: var(--accent);
+  background: var(--raised);
 }
 
 .rail__item--on::before {
   content: "";
   position: absolute;
-  left: -13px;
-  top: 14px;
-  width: 4px;
-  height: 20px;
-  border-radius: 0 4px 4px 0;
+  left: -12px;
+  top: 12px;
+  width: 3px;
+  height: 16px;
+  border-radius: 0 2px 2px 0;
   background: var(--accent);
 }
 
@@ -719,27 +911,31 @@ a:hover {
   align-items: flex-end;
   gap: 16px;
   position: relative;
-  margin-bottom: 22px;
+  margin-bottom: var(--s4);
 }
 
 .home__kicker {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
-  margin-bottom: 6px;
+  color: var(--muted);
+  margin-bottom: 2px;
 }
 
 .home__title {
-  font-family: var(--font-heading);
-  font-size: 38px;
-  line-height: 1;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
 .home__count {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -755,23 +951,23 @@ a:hover {
 
 .home__search {
   width: 190px;
-  min-height: 40px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 12px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
 }
 
 .home__search::placeholder {
-  color: var(--dim);
+  color: var(--muted);
 }
 
 .home__search:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+  border-color: var(--line-input);
 }
 
 .home__section {
@@ -802,15 +998,16 @@ a:hover {
 
 .hero {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 24px;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-xl);
-  padding: 20px;
+  grid-template-columns: 112px 1fr;
+  gap: var(--s3);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: var(--s3);
+  min-height: 216px;
   position: relative;
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
 }
 
 .hero::before {
@@ -818,16 +1015,17 @@ a:hover {
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: var(--top-sheen);
+  background: none;
 }
 
 .hero__frame {
   position: relative;
-  border-radius: var(--radius);
+  width: 112px;
+  height: 184px;
+  border-radius: var(--r-s);
   overflow: hidden;
-  aspect-ratio: 9 / 16;
-  max-height: 250px;
-  background: var(--surface-2);
+  flex: none;
+  background: var(--media);
 }
 
 .hero__frame img {
@@ -839,21 +1037,23 @@ a:hover {
 .hero__frame--empty {
   display: grid;
   place-items: center;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .hero__info {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   padding-top: 2px;
 }
 
 .hero__title {
-  font-family: var(--font-heading);
-  font-size: 29px;
-  line-height: 1.12;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -861,55 +1061,73 @@ a:hover {
 
 .hero__meta {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
   margin: 0;
-  font-size: 12.5px;
-  color: var(--dim);
+  font-size: 12px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* First meta row reads as metadata chips (mockup .live__meta). */
+.hero__chips {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hero__chips > span {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .hero__stat {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  margin-top: 2px;
+  gap: 16px;
+  margin-top: auto;
 }
 
-/* The load-bearing change from the old UI: the number is the headline,
-   set in the display face, not a caption above a thin bar. */
+/* The number is the headline: 40px accent, tabular, no display face. */
 .hero__pct {
-  font-family: var(--font-heading);
-  font-size: 52px;
-  line-height: 0.9;
+  font-family: var(--font-ui);
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 600;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
 
 .hero__msg {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .hero__actions {
   display: flex;
-  gap: 9px;
-  margin-top: auto;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tint-2);
   overflow: hidden;
 }
 
 .track__fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: 2px;
+  background: var(--accent);
   transition: width 0.3s linear;
 }
 
@@ -954,11 +1172,11 @@ a:hover {
   grid-template-columns: 54px 1fr auto;
   align-items: center;
   gap: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-lg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
   padding: 12px 14px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 /* A queued job has not started: it is waiting for a slot, which is an
@@ -967,8 +1185,8 @@ a:hover {
    progress track at all, because a job with no thread has no progress to
    report and a 0% bar would imply it had begun and stalled. */
 .job-row--queued {
-  background: var(--surface-2);
-  border-style: dashed;
+  background: var(--panel);
+  border: 1px dashed var(--line-strong);
   box-shadow: none;
 }
 
@@ -976,9 +1194,9 @@ a:hover {
   position: relative;
   width: 54px;
   aspect-ratio: 1;
-  border-radius: var(--radius);
+  border-radius: var(--r-s);
   overflow: hidden;
-  background: var(--surface-2);
+  background: var(--media);
 }
 
 .job-row__thumb img {
@@ -990,7 +1208,7 @@ a:hover {
 .job-row__thumb--empty {
   display: grid;
   place-items: center;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* A button, because the whole row opens the project - but it must not look
@@ -1044,29 +1262,22 @@ a:hover {
 }
 
 .project-card {
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-m);
   overflow: hidden;
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--line);
   position: relative;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: transform calc(0.18s * var(--motion-scale)), box-shadow calc(0.18s * var(--motion-scale));
+  box-shadow: none;
 }
 
-.project-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
+/* Mockup card (SPEC 5.1): a 164px thumbnail on top, body below. The still
+   is cropped to the strip (object-fit cover) rather than shown at the
+   project's true aspect - the aspect itself rides on the thumb tag. */
 .project-card__thumb {
   position: relative;
-  /* The default only; `ProjectCard.tsx` overrides it inline with the
-     project's own ratio. Rows are deliberately no longer a uniform height:
-     cropping a widescreen frame into a portrait card misrepresents the
-     video the card stands for. */
-  aspect-ratio: 9 / 16;
-  background: var(--surface-2);
+  height: 164px;
+  background: var(--media);
   overflow: hidden;
 }
 
@@ -1079,82 +1290,61 @@ a:hover {
 .project-card__thumb--empty {
   display: grid;
   place-items: center;
-  color: var(--dim);
-  background: linear-gradient(158deg, var(--surface-2), var(--canvas));
+  color: var(--faint);
+  background: var(--inset);
 }
 
 .project-card__noimg {
   margin: 0;
   padding: 0 18px;
   text-align: center;
-  font-size: 13px;
-  color: var(--dim);
+  font-size: 12px;
+  color: var(--faint);
 }
 
-.project-card__scrim {
+/* Thumbnail tag: always dark, every palette (SPEC 4.6). */
+.project-card__tag {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(14, 12, 10, 0.9) 0%, rgba(14, 12, 10, 0.28) 40%, transparent 66%);
-  pointer-events: none;
-}
-
-.project-card__badges {
-  position: absolute;
-  top: 11px;
-  left: 11px;
-  right: 11px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
+  top: 8px;
+  left: 8px;
   z-index: 2;
 }
 
 .pill {
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
-  background: rgba(14, 12, 10, 0.62);
-  color: #e6dcc9;
-  backdrop-filter: blur(6px);
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  background: var(--media-tag);
+  color: var(--on-media);
+  font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.pill--ok {
-  background: color-mix(in srgb, var(--sage) 88%, transparent);
-  color: #22271a;
+.project-card__body {
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.pill--bad {
-  background: color-mix(in srgb, var(--bad) 90%, transparent);
-  color: #241110;
-}
-
-.pill--amber {
-  background: color-mix(in srgb, var(--accent) 90%, transparent);
-  color: #1c1a16;
-}
-
-.pill--ar {
-  margin-left: auto;
-}
-
-.project-card__bottom {
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: 14px;
-  z-index: 2;
+.project-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .project-card__title {
-  font-family: var(--font-heading);
-  font-size: 16px;
-  line-height: 1.2;
-  margin: 0 0 5px;
-  color: #f7f0e2;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  margin: 0;
   text-wrap: pretty;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1162,56 +1352,27 @@ a:hover {
   overflow: hidden;
 }
 
-.project-card__date {
-  display: flex;
-  gap: 9px;
-  margin: 0;
+/* Status badge in the card body (mockup .badge): 20px, 11px. */
+.project-card__body .chip {
+  height: 20px;
   font-size: 11px;
-  color: rgba(247, 240, 226, 0.62);
+  font-weight: 600;
+  padding: 0 8px;
+  flex: none;
+}
+
+.project-card__meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
-/* Actions now overlay the frame on hover instead of sitting in a strip
-   below it — the card IS the still, nothing is bolted underneath. */
-.project-card__actions {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 3;
+.project-card__act {
   display: flex;
-  gap: 7px;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.18s, transform 0.18s;
-}
-
-.project-card:hover .project-card__actions,
-.project-card:focus-within .project-card__actions {
-  opacity: 1;
-  transform: none;
-}
-
-.project-card:hover .project-card__bottom,
-.project-card:focus-within .project-card__bottom {
-  opacity: 0;
-}
-
-.project-card__actions .btn {
-  flex: 1;
-  min-height: 32px;
-  font-size: 12px;
-  padding: 0 10px;
-  background: rgba(14, 12, 10, 0.72);
-  border-color: rgba(242, 235, 221, 0.24);
-  color: #f2ebdd;
-  backdrop-filter: blur(8px);
-}
-
-.project-card__actions .btn--primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: #1c1a16;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 /* ---- studio ---- */
@@ -1225,18 +1386,17 @@ a:hover {
 .studio__header {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px var(--pad) 16px;
-  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+  gap: 16px;
+  padding: var(--s4) var(--s4) 0;
 }
 
 .studio__back {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
-  background: transparent;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
   color: var(--muted);
   cursor: pointer;
   display: grid;
@@ -1246,21 +1406,25 @@ a:hover {
 
 .studio__back:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--hover);
 }
 
 .studio__kicker {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
-  margin-bottom: 3px;
+  color: var(--muted);
+  margin-bottom: 2px;
 }
 
 .studio__title {
-  font-family: var(--font-heading);
-  font-size: 26px;
-  line-height: 1.1;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
   min-width: 0;
   overflow: hidden;
@@ -1272,8 +1436,11 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px var(--pad);
-  border-bottom: 1px solid var(--line);
+  margin: var(--s3) var(--s4) 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--panel);
 }
 
 .studio__banner p {
@@ -1282,19 +1449,22 @@ a:hover {
 }
 
 .studio__banner--bad {
-  background: var(--bad-deep);
-  color: var(--bad);
-  border-bottom-color: color-mix(in srgb, var(--bad) 34%, transparent);
+  background: var(--failed-bg);
+  border-color: var(--failed-line);
+  color: var(--failed);
 }
 
 .studio__banner--muted {
   color: var(--muted);
 }
 
+/* Body grid (SPEC 5.3): 320px phase column + artifact panel, 16px gaps. */
 .studio__body {
-  flex: 1;
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: var(--s3);
+  align-items: start;
+  padding: var(--s3) var(--s4) var(--s4);
   min-height: 0;
 }
 
@@ -1304,46 +1474,63 @@ a:hover {
    The rail reads as a thing growing rather than a list of statuses. */
 
 .phase-rail {
-  width: 250px;
-  flex-shrink: 0;
   background: var(--panel);
-  border-right: 1px solid var(--line);
-  padding: 20px 0 20px 26px;
-  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 8px;
+  min-width: 0;
+}
+
+.phase-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 12px;
+}
+
+.phase-rail__count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .phase-rail__inner {
   position: relative;
 }
 
+/* The connected spine stays (SPEC 4.9): one line-strong thread behind the
+   nodes; each node masks it with the card's panel fill. */
 .phase-rail__thread {
   position: absolute;
-  left: 9px;
-  top: 14px;
-  bottom: 14px;
+  left: 19px;
+  top: 20px;
+  bottom: 20px;
   width: 2px;
   border-radius: 2px;
-  background: var(--line-2);
+  background: var(--line-strong);
 }
 
 .phase-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   height: var(--row);
-  padding: 0 14px 0 0;
+  padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   text-align: left;
-  border-radius: 999px 0 0 999px;
+  border-radius: var(--r-s);
   position: relative;
 }
 
 .phase-row:hover {
-  background: color-mix(in srgb, var(--text) 4%, transparent);
+  background: var(--raised);
 }
 
 .phase-row--done {
@@ -1359,24 +1546,24 @@ a:hover {
 }
 
 .phase-row--failed {
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .phase-row--selected {
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
 .phase-row__node {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   flex: none;
   display: grid;
   place-items: center;
-  border: 2px solid var(--line-2);
-  background: transparent;
-  box-shadow: 0 0 0 5px var(--panel);
+  border: 2px solid var(--faint);
+  background: var(--panel);
 }
 
 .phase-row__node::after {
@@ -1388,17 +1575,32 @@ a:hover {
 }
 
 .phase-row--done .phase-row__node {
-  border-color: var(--sage);
-  background: var(--sage-deep);
+  border-color: var(--done);
+  background: var(--done-bg);
 }
 
+/* Done reads as a check (mockup check-circle), drawn as a CSS tick in the
+   node's own dot slot. */
 .phase-row--done .phase-row__node::after {
-  background: var(--sage);
+  width: 7px;
+  height: 4px;
+  border-radius: 0;
+  background: transparent;
+  border-left: 2px solid var(--done);
+  border-bottom: 2px solid var(--done);
+  transform: rotate(-45deg) translate(1px, -1px);
 }
 
+/* Running reads as the mockup's spinner ring. */
 .phase-row--running .phase-row__node {
-  border-color: var(--accent);
-  background: var(--accent-deep);
+  border-color: var(--accent-dim);
+  border-top-color: var(--accent);
+  background: var(--panel);
+  animation: avg-spin calc(0.9s / max(var(--motion-scale), 0.01)) linear infinite;
+}
+
+.phase-row--running .phase-row__node::after {
+  display: none;
 }
 
 .phase-row--running .phase-row__node::after {
@@ -1406,27 +1608,27 @@ a:hover {
 }
 
 .phase-row--failed .phase-row__node {
-  border-color: var(--bad);
-  background: var(--bad-deep);
+  border-color: var(--failed);
+  background: var(--failed-bg);
 }
 
 .phase-row--failed .phase-row__node::after {
-  background: var(--bad);
+  background: var(--failed);
 }
 
 .phase-row--partial .phase-row__node {
-  border-color: var(--sage);
-  background: conic-gradient(var(--sage-deep) 0 180deg, transparent 180deg 360deg);
+  border-color: var(--warn);
+  background: conic-gradient(var(--warn-bg) 0 180deg, transparent 180deg 360deg);
 }
 
 .phase-row--partial .phase-row__node::after {
-  background: var(--sage);
+  background: var(--warn);
 }
 
 .phase-row__name {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1435,41 +1637,42 @@ a:hover {
   gap: 6px;
 }
 
+/* Sub-label sits inline after the name, plain muted (mockup .ph .sub). */
 .phase-row__sub {
-  font-size: 10px;
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  padding: 0 5px;
-  line-height: 1.5;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .phase-row__dur {
-  font-size: 11.5px;
-  color: var(--dim);
+  font-size: 12px;
+  color: var(--muted);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .phase-row--selected .phase-row__dur {
-  color: var(--muted);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .subphase {
   display: grid;
   gap: 8px;
   margin: 0 0 18px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border: 1px solid var(--line);
-  /* Was `var(--radius-md)` - never defined anywhere in :root (confirmed:
+  /* Was `var(--r-m)` - never defined anywhere in :root (confirmed:
      grepped every --radius* definition), so this rendered with square
      corners the whole time, silently, since an undefined custom property
      with no fallback just makes border-radius fall back to its own
      initial value (0) rather than erroring. --radius-sm matches the
      scale of other compact nested panels (e.g. .media-player, Slice 27). */
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  background: var(--inset);
 }
 
 .subphase__row {
@@ -1485,11 +1688,11 @@ a:hover {
 }
 
 .subphase__row .dot--done {
-  background: var(--sage);
+  background: var(--done);
 }
 
 .subphase__row .dot--failed {
-  background: var(--bad);
+  background: var(--failed);
 }
 
 .subphase__row .dot--running {
@@ -1497,35 +1700,38 @@ a:hover {
 }
 
 .subphase__row .dot--pending {
-  background: var(--dim);
+  background: var(--faint);
 }
 
 /* ---- artifact panel ---- */
 
 .artifact-panel {
-  flex: 1;
   min-width: 0;
-  padding: 22px var(--pad) 28px;
-  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: var(--s3);
 }
 
 .artifact-panel__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 16px;
 }
 
 .artifact-panel__title {
-  font-family: var(--font-heading);
-  font-size: 23px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
   margin: 0;
 }
 
 .artifact-panel p {
   margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -1539,36 +1745,37 @@ a:hover {
    they read the same on purpose. */
 .artifact-idle {
   margin: 0;
-  padding: 14px 16px;
-  font-size: 13.5px;
-  line-height: 1.6;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--muted);
-  background: var(--surface);
+  background: var(--inset);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
 }
 
 .artifact-progress__pct {
-  font-family: var(--font-heading);
-  font-size: 62px;
-  line-height: 0.88;
+  font-family: var(--font-ui);
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 600;
   color: var(--accent);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .artifact-progress__bar {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tint-2);
   overflow: hidden;
-  margin: 14px 0 18px;
+  margin: 12px 0 16px;
 }
 
 .artifact-progress__fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: 2px;
+  background: var(--accent);
   transition: width 0.3s linear;
 }
 
@@ -1576,10 +1783,10 @@ a:hover {
    taxonomy declares valid — never a bare red row you go log-spelunking from. */
 .artifact-failed {
   max-width: 640px;
-  border-radius: var(--radius-lg);
-  background: var(--bad-deep);
-  border: 1px solid color-mix(in srgb, var(--bad) 34%, transparent);
-  padding: 22px 24px;
+  border-radius: var(--r-m);
+  background: var(--failed-bg);
+  border: 1px solid var(--failed-line);
+  padding: 16px;
 }
 
 .artifact-failed__head {
@@ -1587,25 +1794,27 @@ a:hover {
   align-items: center;
   gap: 11px;
   margin-bottom: 12px;
-  font-family: var(--font-heading);
-  font-size: 19px;
-  color: var(--bad);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--failed);
 }
 
 .artifact-failed__icon {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--bad) 22%, transparent);
-  color: var(--bad);
+  background: color-mix(in srgb, var(--failed) 22%, transparent);
+  color: var(--failed);
   display: grid;
   place-items: center;
   flex: none;
 }
 
 .artifact-failed__detail {
-  border-radius: var(--radius-sm);
-  background: rgba(0, 0, 0, 0.22);
+  border-radius: var(--r-s);
+  background: var(--inset);
   padding: 11px 15px;
   font-size: 12.5px;
   color: var(--muted);
@@ -1627,10 +1836,10 @@ a:hover {
 }
 
 .artifact-summary {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--inset);
   border: 1px solid var(--line);
-  padding: 20px 22px;
+  padding: var(--s3);
 }
 
 .artifact-summary__head {
@@ -1638,16 +1847,18 @@ a:hover {
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
-  font-family: var(--font-heading);
-  font-size: 18px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }
 
 .artifact-summary__icon {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--sage-deep);
-  color: var(--sage);
+  background: var(--done-bg);
+  color: var(--done);
   display: grid;
   place-items: center;
   flex: none;
@@ -1657,11 +1868,11 @@ a:hover {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 9px 22px;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .artifact-summary__grid dt {
-  color: var(--dim);
+  color: var(--muted);
 }
 
 .artifact-summary__grid dd {
@@ -1681,9 +1892,9 @@ a:hover {
 
 .shot {
   aspect-ratio: 9 / 16;
-  border-radius: var(--radius);
+  border-radius: var(--r-s);
   overflow: hidden;
-  background: var(--surface-2);
+  background: var(--media);
   border: 1px solid var(--line);
   position: relative;
 }
@@ -1700,18 +1911,18 @@ a:hover {
   gap: 7px;
   margin-top: 8px;
   font-size: 11.5px;
-  color: var(--dim);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
 /* ---- player ---- */
 
 .player {
-  background: #0d0b09;
-  border-radius: var(--radius-lg);
+  background: var(--media);
+  border-radius: var(--r-s);
   overflow: hidden;
-  border: 1px solid var(--line-2);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--line);
+  box-shadow: none;
   max-width: 300px;
 }
 
@@ -1726,8 +1937,9 @@ a:hover {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: var(--surface-2);
-  border-radius: var(--radius-sm);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
 }
 
 .media-player--voice {
@@ -1766,7 +1978,7 @@ a:hover {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: var(--line-2);
+  background: var(--line-strong);
   outline-offset: 4px;
 }
 
@@ -1790,7 +2002,7 @@ a:hover {
 
 .media-player__error {
   font-size: 12px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* ---- transport ---- */
@@ -1809,10 +2021,10 @@ a:hover {
 .transport__thumb {
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: var(--r-s);
   overflow: hidden;
   flex-shrink: 0;
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .transport__thumb img {
@@ -1844,7 +2056,7 @@ a:hover {
 
 .transport__detail {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1857,22 +2069,22 @@ a:hover {
 .transport__bar {
   width: 190px;
   flex-shrink: 0;
-  height: 6px;
-  background: var(--surface-2);
-  border-radius: 999px;
+  height: 4px;
+  background: var(--tint-2);
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .transport__bar-fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  border-radius: 2px;
+  background: var(--accent);
   transition: width 0.3s linear;
 }
 
 .transport__percent {
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
@@ -1882,7 +2094,7 @@ a:hover {
 }
 
 .transport--failed .transport__label {
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* A cancel was the user's choice, not a crash — never red. */
@@ -1892,7 +2104,7 @@ a:hover {
 }
 
 .transport--finished .transport__label {
-  color: var(--sage);
+  color: var(--done);
 }
 
 /* ---- settings ----
@@ -1914,7 +2126,7 @@ a:hover {
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: var(--s4);
 }
 
 .settings__layout {
@@ -1931,7 +2143,7 @@ a:hover {
   gap: 14px;
   position: sticky;
   top: 0;
-  background: var(--canvas);
+  background: var(--bg);
   z-index: 1;
   padding-top: 2px;
   /* A sticky element inside a flex column (.settings__layout) can lose
@@ -1952,68 +2164,101 @@ a:hover {
 
 .settings__search {
   width: 100%;
-  max-width: 360px;
-  min-height: 42px;
-  padding: 0 16px;
+  max-width: 320px;
+  height: 32px;
+  padding: 0 12px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
 }
 
 .settings__search::placeholder {
-  color: var(--dim);
+  color: var(--muted);
 }
 
 .settings__search:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+  border-color: var(--line-input);
 }
 
-/* Verbatim from docs/reference/organic_night_v2.html:260-262 (Slice 19
-   §1.2's "taken rather than guessed") - the mockup's own bare `.on` class
-   is kept as-is rather than converted to this codebase's usual BEM-ish
-   modifier style. */
+/* Underline tabs (SPEC §4.11): 32px tall, active segment underlined in the
+   accent. Class names kept (.tabstrip/.tabchip/.on) so Settings.tsx and the
+   Quick panel need no markup change. */
 .tabstrip {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
 }
 
 .tabchip {
-  border-radius: 999px;
-  padding: 6px 15px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
   font-size: 13px;
-  border: 1px solid var(--line-2);
+  font-weight: 500;
   background: transparent;
+  border: 0;
   color: var(--muted);
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.tabchip:hover {
+  color: var(--text);
 }
 
 .tabchip.on {
-  border-color: transparent;
-  background: var(--accent-deep);
-  color: var(--accent-soft);
+  color: var(--text);
 }
 
-/* An owned/inherited toggle, not the mockup's own bare `.tabchip`, so it
-   is exempted from the "verbatim" note above. */
+.tabchip.on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+
+/* Scope control as a segmented control (SPEC §4.5): inset track, the
+   active segment raised with an inset ring. The switch button itself is
+   kept (same role/aria/disabled behaviour) - it sits between the two
+   segment labels, which now read as the segments. */
 .settings__scope-toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-s);
+  background: var(--inset);
+  border: 1px solid var(--line-strong);
 }
 
 .settings__scope-label {
-  font-size: 12.5px;
-  color: var(--dim);
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .settings__scope-label--on {
-  font-size: 12.5px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--text);
 }
 
@@ -2037,18 +2282,31 @@ a:hover {
 
 .settings__result-count {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--muted);
   margin: 0 0 14px;
 }
 
+/* Group card: title row is the card header (48px, hairline below), the
+   field list sits inside it (mockup .card/.card__head, SPEC §4.7). */
 .settings-group {
-  margin-bottom: 30px;
+  margin-bottom: var(--s3);
+  border-radius: var(--r-m);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
 }
 
 .settings-group__title {
-  font-family: var(--font-heading);
-  font-size: 20px;
-  margin: 0 0 10px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
 }
 
 /* Task 10.4's scrollspy, narrowed to the active category - inert for the
@@ -2059,17 +2317,14 @@ a:hover {
 }
 
 .settings-group__list {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--line);
   overflow: hidden;
 }
 
 .field-row {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 16px 22px;
+  gap: 24px;
+  padding: var(--s3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -2092,11 +2347,12 @@ a:hover {
 }
 
 .models-phase-group__title {
-  font-family: var(--font-heading);
-  font-size: 15px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
   margin: 0;
-  padding: 14px 22px 0;
-  color: var(--muted);
+  padding: 14px 16px 0;
+  color: var(--text);
 }
 
 /* Model + Backup side by side (ModelsFieldGroups.tsx) - the pair a
@@ -2151,7 +2407,7 @@ a:hover {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: var(--line-2);
+  background: var(--line-strong);
   outline-offset: 4px;
 }
 
@@ -2214,50 +2470,56 @@ a:hover {
 }
 
 .field-row__label {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
   color: var(--text);
 }
 
 .field-row__help {
-  margin: 3px 0 0;
-  font-size: 12.5px;
-  color: var(--dim);
-  line-height: 1.45;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 16px;
+  max-width: 560px;
 }
 
 .field-row__blocked {
   margin: 5px 0 0;
   font-size: 12px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* An inherited field's own explanation is informational, not an error -
-   same size/position as `.field-row__blocked`, muted rather than `--bad`. */
+   same size/position as `.field-row__blocked`, muted rather than `--failed`. */
 .field-row__blocked--muted {
-  color: var(--dim);
+  color: var(--muted);
 }
 
 .field-row__scope {
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 8px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .field-row__scope--none {
   border-color: transparent;
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
 .field-row__dirty-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--accent);
   flex-shrink: 0;
 }
 
@@ -2272,21 +2534,25 @@ a:hover {
 
 .field-input,
 .field-select {
-  min-height: 38px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
+  background: var(--inset);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
   width: 220px;
   max-width: 100%;
 }
 
+.field-input::placeholder {
+  color: var(--muted);
+}
+
 .field-input:hover,
 .field-select:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+  border-color: var(--line-input);
 }
 
 .field-input:disabled,
@@ -2300,39 +2566,40 @@ a:hover {
   text-align: right;
 }
 
-/* toggle switch - sage when on ("settled"), never accent */
+/* Toggle switch (SPEC §4.5): 32x20 track; on = accent track, on-accent
+   knob. The old sage "settled" on-state becomes the accent. */
 .switch {
-  width: 46px;
-  height: 26px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: var(--surface-2);
+  width: 32px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--line-input);
+  background: var(--raised);
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
-  transition: background 0.16s, border-color 0.16s;
+  transition: background calc(0.15s * var(--motion-scale)), border-color calc(0.15s * var(--motion-scale));
 }
 
 .switch__thumb {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--dim);
-  transition: transform 0.16s, background 0.16s;
+  background: var(--muted);
+  transition: transform calc(0.15s * var(--motion-scale)), background calc(0.15s * var(--motion-scale));
 }
 
 .switch--on {
-  background: var(--sage-deep);
+  background: var(--accent);
   border-color: transparent;
 }
 
 .switch--on .switch__thumb {
-  transform: translateX(20px);
-  background: var(--sage);
+  transform: translateX(12px);
+  background: var(--on-accent);
 }
 
 .switch:disabled {
@@ -2350,19 +2617,22 @@ a:hover {
 }
 
 .secret-field__status {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
   font-size: 11px;
-  letter-spacing: 0.04em;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  font-weight: 600;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .secret-field__status--set {
   border-color: transparent;
-  background: var(--sage-deep);
-  color: var(--sage);
+  background: var(--done-bg);
+  color: var(--done);
 }
 
 .secret-field__input {
@@ -2373,7 +2643,7 @@ a:hover {
   flex-basis: 100%;
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--bad);
+  color: var(--failed);
   text-align: right;
 }
 
@@ -2386,15 +2656,16 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  padding: 14px var(--pad);
+  height: 56px;
+  padding: 0 var(--s4);
   margin: 0 calc(var(--pad) * -1);
   background: var(--panel);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-strong);
 }
 
 .settings__dirty-note {
-  font-size: 12.5px;
-  color: var(--dim);
+  font-size: 12px;
+  color: var(--muted);
   margin-right: auto;
 }
 
@@ -2402,7 +2673,7 @@ a:hover {
   flex-basis: 100%;
   margin: 0 0 4px;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 /* ---- models & cost overview (Settings) ----
@@ -2420,18 +2691,21 @@ a:hover {
   align-items: center;
   gap: 26px;
   flex-wrap: wrap;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--panel);
   border: 1px solid var(--line);
-  padding: 18px 22px;
+  padding: var(--s3);
   margin-bottom: 16px;
 }
 
 .spend-card b {
   display: block;
-  font-family: var(--font-heading);
+  font-family: var(--font-ui);
   font-size: 24px;
-  color: var(--accent);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2439,7 +2713,7 @@ a:hover {
   margin-left: auto;
   max-width: 34ch;
   font-size: 12px;
-  color: var(--dim);
+  color: var(--muted);
 }
 
 /* ---- Live Preview (Slice 14) ----
@@ -2459,14 +2733,14 @@ a:hover {
 .preview-panel__empty {
   margin: 0;
   font-size: 12px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 .preview-frame {
   position: relative;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--media);
   overflow: hidden;
 }
 
@@ -2568,7 +2842,7 @@ a:hover {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
   padding: 0 14px 9px 0;
   white-space: nowrap;
 }
@@ -2581,7 +2855,7 @@ a:hover {
 }
 
 .models__inherited {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2600,34 +2874,39 @@ a:hover {
 .channels__note {
   max-width: 72ch;
   margin: 0 0 20px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--muted);
-  line-height: 1.55;
+  line-height: 20px;
 }
 
 .channels__error {
   margin: 0 0 14px;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .channel-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--gap);
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--s3);
+  align-items: stretch;
 }
 
+/* No thumbnail mosaic: ChannelDoc carries no images and projects carry no
+   channel id, so there is nothing real to show there (SPEC 5.4). */
 .channel-card {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--panel);
   border: 1px solid var(--line);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
+  padding: var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: none;
 }
 
 .channel-card--active {
-  border-color: color-mix(in srgb, var(--sage) 46%, var(--line));
+  border-color: var(--accent-line);
 }
 
 .channel-card__head {
@@ -2639,48 +2918,55 @@ a:hover {
 }
 
 .channel-card__label {
-  font-family: var(--font-heading);
-  font-size: 19px;
-  line-height: 1.2;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .channel-card__note {
-  margin: 0 0 12px;
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 16px;
   overflow-wrap: anywhere;
 }
 
 .channel-card__meta {
-  margin: 0 0 16px;
-  font-size: 11.5px;
-  letter-spacing: 0.02em;
-  color: var(--dim);
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
+/* Footer row under a hairline (mockup .chcard__act). */
 .channel-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .channel-card__confirm p {
   margin: 0 0 14px;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
   line-height: 1.5;
 }
 
 .channel-card--form {
   border-style: dashed;
-  border-color: var(--line-2);
+  border-color: var(--line-strong);
   background: transparent;
   box-shadow: none;
+  padding: var(--s3);
 }
 
 .channel-form {
@@ -2693,122 +2979,137 @@ a:hover {
   width: 100%;
 }
 
-.btn--danger {
-  border-color: transparent;
-  color: var(--bad);
-}
-
-.btn--danger:hover {
-  background: var(--bad-deep);
-}
-
 /* ---- create (new video) ----
-   One screen: topic -> confirm. The channel's creative defaults show as
-   overridable chips that are never terracotta themselves, so "Start" stays
-   the single accent action here - the same rule Channels.tsx and
-   Settings.tsx already follow. The no-active-channel state swaps the whole
-   form for a plain message plus one action instead of a dead, disabled
-   form - matching how Channels.tsx treats "no channel active" as an
-   ordinary, supported state rather than an error. */
+   One screen, one form card (SPEC §5.2): topic textarea, a labelled
+   Channel/Format/Length/Tone grid, the research toggle in an inset row,
+   and the footer with Start + the applies-to-this-video note. No right
+   column: run-summary/pipeline estimates have no data source here. */
 
 .create {
   min-height: 100%;
   padding: var(--pad) var(--pad) 40px;
-  display: flex;
-  flex-direction: column;
-  max-width: 720px;
+  max-width: 960px;
 }
 
 .create__header {
-  margin-bottom: 22px;
+  margin-bottom: var(--s4);
+}
+
+.create__form {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: var(--s4);
 }
 
 .create__topic {
   width: 100%;
-  min-height: 130px;
-  padding: 20px 22px;
+  min-height: 104px;
+  padding: 12px 16px;
   font: inherit;
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 24px;
   color: var(--text);
   caret-color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-lg);
+  background: var(--inset);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
   resize: vertical;
 }
 
 .create__topic::placeholder {
-  color: var(--dim);
+  color: var(--muted);
 }
 
 .create__topic:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+  border-color: var(--line-input);
 }
 
-.create__chips {
+.create__topic:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.create__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-top: var(--s4);
+}
+
+.create__field {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 9px;
-  margin: 18px 0 0;
+  flex-direction: column;
 }
 
-.create-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--line-2);
-  background: transparent;
-  border-radius: 999px;
-  padding: 5px 8px 5px 15px;
-  cursor: pointer;
+.create__flabel {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 8px;
 }
 
-.create-chip:hover {
-  border-color: color-mix(in srgb, var(--text) 32%, transparent);
+/* Overridden-for-this-video keeps the old neutral wash (never the accent):
+   this isn't the screen's action. */
+.create__field--dirty .sel__button {
+  background: var(--raised);
 }
 
-/* Overridden-for-this-video is a neutral "unsaved" wash, same idea as
-   Settings.tsx's `.field-row--dirty` - never the accent, since this isn't
-   the screen's action. */
-.create-chip--dirty {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.create-chip__label {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.create-chip__select {
-  border: 0;
-  background: transparent;
+.create__channel {
+  height: 32px;
+  padding: 0 12px;
+  justify-content: flex-start;
+  background: var(--inset);
+  border-color: var(--line-input);
   color: var(--text);
-  font: inherit;
   font-size: 13px;
-  padding: 4px 20px 4px 8px;
-  border-radius: 999px;
-  cursor: pointer;
+}
+
+.create__research {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: var(--s4);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--inset);
+}
+
+.create__research b {
+  font-weight: 500;
+  display: block;
+}
+
+.create__rhelp {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
 }
 
 .create__note {
-  margin: 10px 0 0;
-  font-size: 12.5px;
-  color: var(--dim);
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
 }
 
 .create__error {
   margin: 16px 0 0;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .create__actions {
-  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: var(--s4);
 }
 
 .create__empty {
@@ -2817,13 +3118,17 @@ a:hover {
   flex-direction: column;
   align-items: flex-start;
   gap: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: var(--s4);
 }
 
 .create__empty p {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 13px;
   color: var(--muted);
-  line-height: 1.55;
+  line-height: 20px;
 }
 
 /* ---- take strip ----
@@ -2836,53 +3141,56 @@ a:hover {
 
 .take-strip {
   flex: none;
-  padding: 14px var(--pad);
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  padding: var(--s3) var(--s4) 0;
 }
 
 .take-strip__row {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   overflow-x: auto;
   padding-bottom: 2px;
 }
 
 .take-strip__loading {
   font-size: 13px;
-  color: var(--dim);
+  color: var(--faint);
   padding: 8px 4px;
 }
 
 .take-strip__new {
   flex: none;
-  align-self: center;
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+
+.take-strip__new:hover {
+  background: var(--raised);
+  color: var(--text);
 }
 
 .take-strip__error {
   margin: 10px 0 0;
   font-size: 12.5px;
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .take-chip {
   flex: none;
   display: flex;
   align-items: stretch;
-  min-width: 132px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  background: transparent;
   border: 1px solid var(--line);
   position: relative;
 }
 
-/* The elevated-surface + stronger-border selection state. Deliberately no
-   accent anywhere in this rule. */
+/* Selected take: raised fill + stronger border (mockup .take.on). */
 .take-chip--selected {
-  background: var(--surface-2);
-  border-color: var(--line-2);
-  box-shadow: var(--shadow-sm);
+  background: var(--raised);
+  border-color: var(--line-strong);
+  box-shadow: none;
 }
 
 .take-chip__main {
@@ -2891,58 +3199,69 @@ a:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
-  padding: 10px 26px 10px 14px;
+  gap: 2px;
+  padding: 6px 26px 6px 12px;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--muted);
   cursor: pointer;
   text-align: left;
   border-radius: inherit;
+}
+
+.take-chip--selected .take-chip__main {
+  color: var(--text);
 }
 
 .take-chip__label {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 220px;
 }
 
+/* Small in-chip badge ("current"/"done" style tags in the mockup take
+   chips: 18px tall, 10px text). */
 .take-chip__current {
   flex-shrink: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--dim);
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  padding: 1px 7px;
+  color: var(--muted);
+  background: var(--tint);
+  border-radius: var(--r-s);
+  padding: 0 6px;
 }
 
 .take-chip__meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
-  color: var(--dim);
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .take-chip__rename {
   flex: 1;
   min-width: 0;
-  margin: 8px 26px 8px 14px;
-  min-height: 30px;
+  margin: 6px 26px 6px 12px;
+  height: 28px;
   padding: 0 8px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
+  background: var(--inset);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
 }
 
 .take-chip__delete {
@@ -2954,7 +3273,7 @@ a:hover {
   border-radius: 50%;
   border: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--faint);
   font-size: 14px;
   line-height: 1;
   display: grid;
@@ -2963,8 +3282,8 @@ a:hover {
 }
 
 .take-chip__delete:hover {
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
 .take-chip--confirm {
@@ -2972,13 +3291,13 @@ a:hover {
   gap: 8px;
   padding: 12px 14px;
   min-width: 200px;
-  border-color: color-mix(in srgb, var(--bad) 34%, transparent);
+  border-color: var(--failed-line);
 }
 
 .take-chip--confirm p {
   margin: 0;
   font-size: 12.5px;
-  color: var(--bad);
+  color: var(--failed);
   line-height: 1.4;
 }
 
@@ -2996,22 +3315,18 @@ a:hover {
 .take-panel-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 9, 7, 0.4);
+  background: var(--scrim);
   z-index: 40;
   display: flex;
   justify-content: flex-end;
-}
-
-[data-theme="day"] .take-panel-overlay {
-  background: rgba(32, 28, 20, 0.28);
 }
 
 .take-panel {
   width: min(460px, 92vw);
   height: 100%;
   background: var(--panel);
-  border-left: 1px solid var(--line-2);
-  box-shadow: var(--shadow-lg);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -3028,8 +3343,10 @@ a:hover {
 }
 
 .take-panel__title {
-  font-family: var(--font-heading);
-  font-size: 24px;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
   margin: 2px 0 0;
 }
 
@@ -3038,7 +3355,7 @@ a:hover {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--muted);
   font-size: 16px;
@@ -3073,7 +3390,7 @@ a:hover {
 .take-panel__warning {
   margin: 0 0 16px;
   font-size: 12.5px;
-  color: var(--bad);
+  color: var(--failed);
   line-height: 1.5;
 }
 
@@ -3081,7 +3398,7 @@ a:hover {
   flex: none;
   padding: 14px var(--pad);
   border-top: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--inset);
 }
 
 .take-panel__preview p {
@@ -3107,11 +3424,11 @@ a:hover {
 }
 
 .take-panel__hint {
-  color: var(--dim) !important;
+  color: var(--faint) !important;
 }
 
 .take-panel__error {
-  color: var(--bad) !important;
+  color: var(--failed) !important;
 }
 
 .take-panel__footer {
@@ -3189,25 +3506,25 @@ a:hover {
   transform: translateX(-50%);
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--canvas) 72%, transparent);
-  border: 1px solid var(--line-2);
+  background: var(--panel);
+  border: 1px solid var(--line-input);
   pointer-events: none;
 }
 
 .select-dot--on .select-dot__badge {
-  border-color: var(--sage);
-  background: var(--sage-deep);
+  border-color: transparent;
+  background: var(--accent);
 }
 
 .select-dot__badge::after {
   content: "";
   width: 11px;
   height: 6px;
-  border-left: 2px solid var(--canvas);
-  border-bottom: 2px solid var(--canvas);
+  border-left: 2px solid var(--on-accent);
+  border-bottom: 2px solid var(--on-accent);
   transform: rotate(-45deg) translate(1px, -1px);
   opacity: 0;
   transition: opacity 0.12s;
@@ -3239,14 +3556,19 @@ a:hover {
 /* The "Archived (n)" toggle when it is on. Sage, not terracotta: this is a
    settled state, and Home's one filled action lives on the cards. */
 .btn--on {
-  border-color: var(--sage);
-  color: var(--sage);
+  background: var(--accent-bg);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.btn--on:hover {
+  background: var(--accent-bg);
 }
 
 /* ---- components table (Settings) ---- */
 
 .health--bad {
-  color: var(--bad) !important;
+  color: var(--failed) !important;
 }
 
 /* The only column here that can carry a long string (an absolute ffmpeg
@@ -3266,14 +3588,14 @@ a:hover {
    actual circular shape now - this outer item doesn't need to be one itself. */
 
 .rail__item--mini {
-  height: 28px;
-  border-radius: 999px;
-  color: var(--dim);
+  height: 24px;
+  border-radius: var(--r-s);
+  color: var(--faint);
 }
 
 .rail__item--mini svg {
-  width: 15px;
-  height: 15px;
+  width: 12px;
+  height: 12px;
 }
 
 /* ---- custom select (Select.tsx) ----
@@ -3290,25 +3612,26 @@ a:hover {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
+  height: 32px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-2);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-input);
+  background: var(--inset);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s, background 0.16s;
+  transition: border-color calc(0.15s * var(--motion-scale)), background calc(0.15s * var(--motion-scale));
 }
 
 .sel__button:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--line-input);
+  background: var(--raised);
 }
 
 .sel__button:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -3351,10 +3674,10 @@ a:hover {
   list-style: none;
   max-height: 260px;
   overflow-y: auto;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   background: var(--panel);
-  box-shadow: var(--shadow-lg);
+  box-shadow: none;
   animation: sel-in 0.13s ease-out;
 }
 
@@ -3367,8 +3690,8 @@ a:hover {
 
 .sel__option {
   padding: 7px 10px;
-  border-radius: 9px;
-  font-size: 13.5px;
+  border-radius: var(--r-s);
+  font-size: 13px;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
@@ -3379,12 +3702,12 @@ a:hover {
 /* Keyboard and mouse share one "active" row, so arrowing and hovering never
    disagree about which option is about to be chosen. */
 .sel__option--active {
-  background: var(--surface-2);
+  background: var(--raised);
   color: var(--text);
 }
 
 .sel__option--on {
-  color: var(--sage);
+  color: var(--accent);
 }
 
 /* ---- transitions ----
@@ -3446,22 +3769,23 @@ a:hover {
 }
 
 .health-stage {
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-m);
   border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 18px 22px;
-  box-shadow: var(--shadow-sm);
+  background: var(--panel);
+  box-shadow: none;
+  overflow: hidden;
 }
 
 .health-stage--bad {
-  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  border-color: var(--failed-line);
 }
 
 .health-stage__head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
   /* This was a plain <header> until Slice 23 made the whole row a toggle
      - reset every browser button default (border/background/font/
      text-align/width) rather than let any of them peek through, per
@@ -3469,7 +3793,6 @@ a:hover {
   width: 100%;
   border: none;
   background: transparent;
-  padding: 0;
   font: inherit;
   text-align: left;
   color: inherit;
@@ -3477,34 +3800,36 @@ a:hover {
 }
 
 .health-stage__num {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
-  background: var(--surface-2);
+  background: var(--raised);
   color: var(--muted);
-  font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .health-stage--bad .health-stage__num {
-  background: var(--bad-deep);
-  color: var(--bad);
+  background: var(--failed-bg);
+  color: var(--failed);
 }
 
 .health-stage__title {
   display: block;
-  font-size: 18px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
   margin: 0;
 }
 
 .health-stage__detail {
   display: block;
   margin: 2px 0 0;
-  font-size: 12.5px;
-  color: var(--dim);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* Same rotate-the-svg-on-.is-open pattern as .statuspill__chevron. Not a
@@ -3543,8 +3868,9 @@ a:hover {
 .health-check {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 0;
+  gap: 12px;
+  height: 32px;
+  padding: 0 16px;
   border-top: 1px solid var(--line);
   font-size: 13px;
   min-width: 0;
@@ -3558,29 +3884,40 @@ a:hover {
 }
 
 .health-check__dot--ok {
-  background: var(--sage);
+  background: var(--done);
 }
 
 .health-check__dot--bad {
-  background: var(--bad);
+  background: var(--failed);
 }
 
 .health-check__name {
-  min-width: 12ch;
+  flex: 0 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .health-check__version {
   color: var(--muted);
+  flex-shrink: 0;
 }
 
 /* The one column that can carry a long path or an exception message. */
 .health-check__detail {
   margin-left: auto;
   padding-left: 16px;
-  color: var(--dim);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.health-check:has(> .health-check__dot--bad) .health-check__detail {
+  color: var(--failed);
 }
 
 /* ---- status pill (StatusBar.tsx) ----
@@ -3598,100 +3935,71 @@ a:hover {
    feedback - the position itself was always the point of contention,
    never the circular shape or the docked pull-tab behavior, both kept
    as-is here. */
+/* The pill now lives in the top bar (SPEC §4.1, mockup .pill): 28px tall,
+   panel fill, line-strong border, 12px text. All states, the docked/
+   undocked logic and the detail panel are unchanged - only the slot
+   moved, from floating over the content to the bar's right side. The
+   state colour (--pill) now colours the icon slot, not the chrome. */
 .statuspill {
-  position: absolute;
-  top: 14px;
-  right: 22px;
-  z-index: 20;
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--pill);
-  background: color-mix(in srgb, var(--pill) 12%, var(--panel));
-  color: var(--pill);
-  box-shadow: var(--shadow-sm);
-  /* Never intercept a click meant for the content behind it - it reports,
-     it is not a control, EXCEPT while docked, which overrides this back
-     to `auto` below (spec's own "obvious click target" requirement,
-     unchanged from before this slice). */
-  pointer-events: none;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  box-shadow: none;
   transition:
     border-color calc(0.2s * var(--motion-scale)) ease-out,
     background-color calc(0.2s * var(--motion-scale)) ease-out,
-    color calc(0.2s * var(--motion-scale)) ease-out,
-    width calc(0.24s * var(--motion-scale)) ease-out,
-    border-radius calc(0.24s * var(--motion-scale)) ease-out;
+    color calc(0.2s * var(--motion-scale)) ease-out;
 }
 
 .statuspill--ready {
-  --pill: var(--sage);
+  --pill: var(--done);
 }
 
 .statuspill--busy {
   --pill: var(--accent);
+  border-color: var(--accent-line);
 }
 
 .statuspill--error {
-  --pill: var(--bad);
+  --pill: var(--failed);
+}
+
+.statuspill--busy .statuspill__label,
+.statuspill--error .statuspill__label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.statuspill__pct {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .statuspill--loading {
   --pill: var(--accent);
-  padding: 10px 16px;
+  padding: 0 16px;
 }
 
-/* Idle's own shape - a narrow pull-tab, near the corner but deliberately
-   not flush against it (the earlier build's `right: 0` put it flush with
-   the edge; this doesn't reintroduce that). The gentle periodic tug
-   (`statuspill-pull`) is the "grab me" affordance that used to come from
-   sitting right at the edge - now that it doesn't, the pill needs to ask
-   for the click a different way. Tug moves LEFT (`translateX(-3px)`),
-   toward the content - away from the right edge it's tucked into, same
-   "pull me into view" sense a left-edge tab would tug right. `pointer-
-   events: auto` is unchanged from before this slice: idle can still have
-   something to open (a queued-but-not-yet-running activity keeps
-   `detailAvailable` true even while `docked`), so this stays clickable
-   rather than assuming idle never has anything to show. */
+/* Idle/docked in the top bar: the same 28px pill showing the resting
+   check and "Ready" (rendered by StatusBar.tsx), instead of the old
+   floating pull-tab sliver at the content's top-right edge - the sliver
+   existed to tuck into a corner it no longer occupies. When a queued
+   activity still has details to reveal the chevron renders beside it as
+   usual, so the click target story is unchanged. */
 .statuspill--docked {
-  width: 14px;
-  border-radius: 999px;
-  overflow: hidden;
-  pointer-events: auto;
-  cursor: pointer;
-  animation: statuspill-pull calc(3.2s * var(--motion-scale)) ease-in-out infinite;
+  cursor: default;
 }
 
-.statuspill--docked .statuspill__icon {
-  opacity: 0;
-}
-
-@keyframes statuspill-pull {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-3px);
-  }
-}
-
-/* The chevron button is normally a small icon-sized hit target; docked
-   stretches it to cover the whole sliver so "no glyph, no text" still
-   leaves an obvious, full-height click target per spec §4. */
 .statuspill__chevron--fill {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-
-.statuspill__chevron--fill svg {
-  opacity: 0;
+  position: relative;
 }
 
 /* An indeterminate bar, in the pill's own slot, while the library is still
@@ -3701,7 +4009,7 @@ a:hover {
   display: block;
   width: 76px;
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   background: color-mix(in srgb, var(--pill) 24%, transparent);
   overflow: hidden;
 }
@@ -3791,7 +4099,7 @@ a:hover {
 
 /* The resting mark. Same optical weight as the dot it replaces, coloured
    through `--pill` (the custom property each `.statuspill--*` state sets
-   above) rather than a hardcoded `--sage` - `.statuspill--ready` already
+   above) rather than a hardcoded `--done` - `.statuspill--ready` already
    points `--pill` at sage, so hardcoding it here was a second source for
    one colour, the quiet version of the theming defect this file otherwise
    argues against. */
@@ -3903,17 +4211,17 @@ a:hover {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 21;
+  z-index: 30;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 220px;
-  max-width: 320px;
+  width: 320px;
+  max-width: calc(100vw - 48px);
   padding: 6px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--r-m);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  box-shadow: none;
   color: var(--text);
   pointer-events: auto;
   animation: statuspill-detail-in calc(0.18s * var(--motion-scale)) ease-out;
@@ -3931,7 +4239,7 @@ a:hover {
   align-items: center;
   gap: 8px;
   padding: 7px 8px;
-  border-radius: calc(var(--radius) - 8px);
+  border-radius: calc(var(--r-m) - 8px);
   font-size: 12.5px;
 }
 
@@ -3940,12 +4248,12 @@ a:hover {
 }
 
 .statuspill-detail__row--sticky.is-failed {
-  color: var(--bad);
+  color: var(--failed);
 }
 
 .statuspill-detail__row--sticky.is-done,
 .statuspill-detail__row--sticky.is-cancelled {
-  color: var(--sage);
+  color: var(--done);
 }
 
 .statuspill-detail__icon {
@@ -4039,46 +4347,72 @@ a:hover {
 
 .overview {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--gap);
-  margin-bottom: calc(var(--gap) + 12px);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s4);
   position: relative;
 }
 
 .ovcard {
-  border-radius: 20px;
-  background: var(--surface);
+  border-radius: var(--r-m);
+  background: var(--panel);
   border: 1px solid var(--line);
-  padding: 18px 20px;
-  box-shadow: var(--shadow-sm);
+  padding: var(--s3);
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: none;
+}
+
+.ovcard .chip {
+  align-self: flex-start;
+}
+
+/* Label left, link right, on one 16px row (mockup .ov__top). */
+.ovcard__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
 }
 
 .ovcard__label {
   font-size: 11px;
-  letter-spacing: 0.14em;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dim);
-  margin: 0 0 8px;
+  color: var(--muted);
+  margin: 0;
 }
 
 .ovcard__value {
   display: block;
-  font-family: var(--font-heading);
-  font-size: 26px;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
+/* Spend used to wear the terracotta accent; in the neutral system the
+   value is plain text and only live/primary numbers take the accent. */
 .ovcard__value--accent {
-  color: var(--accent);
+  color: var(--text);
 }
 
 .ovcard__value--name {
-  font-size: 19px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .ovcard__note {
-  margin: 8px 0 0;
+  margin: 2px 0 0;
   font-size: 12px;
+  line-height: 16px;
   color: var(--muted);
 }
 
@@ -4092,19 +4426,21 @@ a:hover {
 /* A text link, not a button: these are navigation, and the screen's one
    filled action must stay scarce. */
 .ovcard__link {
-  display: inline-block;
-  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--text);
   background: none;
   border: 0;
   padding: 0;
   cursor: pointer;
   font-family: var(--font-body);
+  white-space: nowrap;
 }
 
 .ovcard__link:hover {
-  color: var(--accent-soft);
   text-decoration: underline;
 }
 
@@ -4118,13 +4454,14 @@ a:hover {
    replacing, so the two silently fought via cascade order rather than
    either being cleaned up). */
 .rail__toggle-disc {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
   display: grid;
   place-items: center;
-  color: var(--canvas);
+  color: var(--accent);
 }
 
 /* ---- recent errors (App Health) ----
@@ -4133,11 +4470,11 @@ a:hover {
 
 .errorlog {
   margin-top: var(--gap);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-m);
   border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 18px 22px;
-  box-shadow: var(--shadow-sm);
+  background: var(--panel);
+  padding: var(--s3);
+  box-shadow: none;
 }
 
 .errorlog__head {
@@ -4185,7 +4522,7 @@ a:hover {
 }
 
 .errorlog__meta {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11.5px;
 }
 
@@ -4193,8 +4530,8 @@ a:hover {
   flex-basis: 100%;
   margin: 8px 0 0;
   padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
+  border-radius: var(--r-s);
+  background: var(--inset);
   color: var(--muted);
   font-size: 11.5px;
   line-height: 1.5;
@@ -4210,7 +4547,7 @@ a:hover {
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* ---- scrollbars ----
@@ -4225,7 +4562,7 @@ a:hover {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--line-2) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -4238,8 +4575,8 @@ a:hover {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--line-2);
-  border-radius: 999px;
+  background: var(--line-strong);
+  border-radius: var(--r-s);
   /* Inset via a transparent border so the thumb reads as a thin pill rather
      than filling the whole gutter. */
   border: 3px solid transparent;
@@ -4274,10 +4611,10 @@ a:hover {
   gap: 18px;
   flex-wrap: wrap;
   padding: 10px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--canvas);
-  font-size: 12.5px;
+  background: var(--inset);
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -4302,7 +4639,7 @@ a:hover {
 }
 
 .artifact-fields__row dt {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4311,8 +4648,8 @@ a:hover {
 .artifact-fields__row dd {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -4322,13 +4659,13 @@ a:hover {
 .artifact-prose {
   margin: 8px 0 0;
   padding: 14px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--canvas);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 20px;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 320px;
@@ -4355,9 +4692,9 @@ a:hover {
   display: flex;
   gap: 14px;
   padding: 12px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: transparent;
 }
 
 .artifact-card__num {
@@ -4367,9 +4704,9 @@ a:hover {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--canvas);
+  background: var(--bg);
   border: 1px solid var(--line);
-  color: var(--dim);
+  color: var(--faint);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -4383,12 +4720,12 @@ a:hover {
 
 .artifact-card__body p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .artifact-card__meta {
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11.5px;
 }
 
@@ -4406,7 +4743,7 @@ a:hover {
 .artifact-table th {
   text-align: left;
   padding: 8px 14px 8px 0;
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4424,8 +4761,8 @@ a:hover {
    the OS triangle only in shape; everything around it is the app's. */
 .artifact-disclosure {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: var(--r-s);
+  background: var(--inset);
 }
 
 .artifact-disclosure > summary {
@@ -4460,12 +4797,12 @@ a:hover {
 .artifact-disclosure > summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-s);
 }
 
 /* Inside the disclosure the prose IS the panel's body, so it drops the
    frame it wears when it stands alone. Left with its own border, radius
-   and `--canvas` background it read as a box nested in a box: a second
+   and `--bg` background it read as a box nested in a box: a second
    border flush against the card's, and 12px top corners notching against
    the card's straight edge. */
 .artifact-disclosure > .artifact-prose {
@@ -4492,21 +4829,26 @@ a:hover {
 
 .livelist__tabs {
   display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
 }
 
+/* Sub-tabs follow the panel's underline-tab language (SPEC §4.11). */
 .livelist__tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
   color: var(--muted);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -4514,18 +4856,28 @@ a:hover {
   color: var(--text);
 }
 
-/* The selected tab is stated by fill and text weight, not by the accent -
-   the one filled terracotta action on this screen is Refresh catalogues. */
 .livelist__tab--on {
-  background: var(--canvas);
-  border-color: var(--line-2);
   color: var(--text);
-  font-weight: 600;
+}
+
+.livelist__tab--on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
 }
 
 .livelist__tab-count {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--muted);
+  background: var(--tint);
+  padding: 0 6px;
+  border-radius: 4px;
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4579,17 +4931,17 @@ a:hover {
 /* The switch is the app's boolean control everywhere else (BoolField), so
    it is scaled to sit on a filter row rather than restyled. */
 .livelist__filter .switch {
-  width: 38px;
-  height: 21px;
+  width: 32px;
+  height: 20px;
 }
 
 .livelist__filter .switch__thumb {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .livelist__filter .switch--on .switch__thumb {
-  transform: translateX(17px);
+  transform: translateX(12px);
 }
 
 .livelist__add {
@@ -4600,10 +4952,11 @@ a:hover {
 
 .livelist__add input {
   width: 260px;
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-input);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -4615,59 +4968,71 @@ a:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
+/* Hairline-separated 48px rows (mockup .entry), no zebra, no cards. */
 .livelist__row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  min-height: 48px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
 }
 
-/* A ticked row is what the pickers offer, so it reads as settled - sage,
-   the same "finished" meaning it carries everywhere else. */
+.livelist__row:last-child {
+  border-bottom: 0;
+}
+
+/* A ticked row is what the pickers offer; the tick itself carries the
+   state now (mockup .cb.on), the row stays plain. */
 .livelist__row--on {
-  border-color: color-mix(in srgb, var(--sage) 45%, var(--line));
+  background: transparent;
 }
 
 .livelist__tick {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   display: grid;
   place-items: center;
   /* Matches `.select-dot`, the app's other multi-select control - the
      same gesture should not have two different corner radii. */
-  border-radius: 9px;
-  border: 1px solid var(--line-2);
-  background: var(--canvas);
-  color: var(--canvas);
+  border-radius: 4px;
+  border: 1px solid var(--line-input);
+  background: var(--inset);
+  color: var(--on-accent);
   cursor: pointer;
   padding: 0;
 }
 
+.livelist__tick svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
 .livelist__tick--on {
-  background: var(--sage);
-  border-color: var(--sage);
+  background: var(--accent);
+  border-color: transparent;
 }
 
 .livelist__star {
   flex: none;
+  display: inline-flex;
   border: 0;
   background: none;
   padding: 0;
-  font-size: 16px;
-  line-height: 1;
-  color: var(--line-2);
+  color: var(--faint);
   cursor: pointer;
 }
 
 .livelist__star--on {
   color: var(--accent);
+}
+
+.livelist__star--on svg {
+  fill: currentColor;
 }
 
 .livelist__id {
@@ -4687,7 +5052,7 @@ a:hover {
 
 .livelist__meta {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--faint);
 }
 
 /* The model's claimed cost tier - "cheap", "balanced", "high", "ultra".
@@ -4697,8 +5062,8 @@ a:hover {
 .livelist__tier {
   font-size: 11px;
   padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
   text-transform: capitalize;
   white-space: nowrap;
@@ -4706,7 +5071,7 @@ a:hover {
 
 .livelist__reason {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--faint);
   font-style: italic;
 }
 
@@ -4730,8 +5095,8 @@ a:hover {
 .artifact-log {
   margin-top: 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
+  border-radius: var(--r-s);
+  background: var(--inset);
   overflow: hidden;
 }
 
@@ -4770,10 +5135,10 @@ a:hover {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--r-m);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  box-shadow: none;
   color: var(--text);
   overflow: hidden;
   transform: translate(0, 0);
@@ -4810,7 +5175,7 @@ a:hover {
   width: 20px;
   height: 20px;
   cursor: nwse-resize;
-  border-radius: 0 0 var(--radius-lg) 0;
+  border-radius: 0 0 var(--r-m) 0;
 }
 
 .quickpanel__resize-handle::after {
@@ -4820,8 +5185,8 @@ a:hover {
   bottom: 6px;
   width: 8px;
   height: 8px;
-  border-right: 2px solid var(--line-2);
-  border-bottom: 2px solid var(--line-2);
+  border-right: 2px solid var(--line-strong);
+  border-bottom: 2px solid var(--line-strong);
   border-radius: 0 0 2px 0;
 }
 
@@ -4845,7 +5210,9 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  height: 48px;
+  flex: none;
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid var(--line);
   cursor: grab;
   touch-action: none;
@@ -4858,27 +5225,28 @@ a:hover {
 
 .quickpanel__title {
   flex: 1;
-  font-family: var(--font-heading);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .quickpanel__close {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-s);
   border: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--muted);
   cursor: pointer;
 }
 
 .quickpanel__close:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: var(--raised);
 }
 
 .quickpanel__close svg {
@@ -4888,18 +5256,26 @@ a:hover {
 .quickpanel__tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  padding: 6px 8px 0;
+  gap: 4px;
+  padding: 0 8px;
+  min-height: 40px;
+  align-items: flex-end;
   border-bottom: 1px solid var(--line);
 }
 
 .quickpanel__tab {
-  padding: 6px 10px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -4909,7 +5285,17 @@ a:hover {
 
 .quickpanel__tab--on {
   color: var(--text);
-  background: var(--surface-2);
+}
+
+.quickpanel__tab--on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
 }
 
 /* "In work" (spec §3.5) - visibly disabled, not clickable, same 0.45
@@ -4924,7 +5310,7 @@ a:hover {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 14px;
+  padding: var(--s3);
   /* Slice 24's resize handle lives in this exact corner (`right: 0;
      bottom: 0; width/height: 20px` on `.quickpanel__resize-handle`,
      sibling below). Without this margin, `overflow: auto`'s own
@@ -4976,8 +5362,8 @@ a:hover {
 
 .quickpanel-errors__row {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
+  border-radius: var(--r-s);
+  background: var(--bg);
   overflow: hidden;
 }
 
@@ -5010,7 +5396,7 @@ a:hover {
 
 .quickpanel-errors__time {
   flex-shrink: 0;
-  color: var(--dim);
+  color: var(--faint);
   font-size: 11px;
 }
 
@@ -5037,3 +5423,244 @@ a:hover {
   border-top: 1px solid var(--line);
 }
 
+
+/* ---- Appearance · palette picker (Settings, SPEC §4.13) ---- */
+
+.appearance-card {
+  margin-top: var(--s3);
+  margin-bottom: var(--s4);
+  border-radius: var(--r-m);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.appearance-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.appearance-card__title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.appearance-card__sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.appearance-card__saved {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pal {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s3);
+  padding: var(--s3);
+}
+
+@media (max-width: 1100px) {
+  .pal {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.swc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--line-strong);
+  background: var(--inset);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.swc:hover {
+  border-color: var(--line-input);
+}
+
+.swc.is-sel {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--raised);
+}
+
+.swc__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  margin-top: 4px;
+}
+
+.swc__name b {
+  font-weight: 600;
+}
+
+.swc__radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-input);
+  flex: none;
+  display: block;
+}
+
+.swc.is-sel .swc__radio {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 4px, transparent 4.5px);
+}
+
+.swc__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-s);
+  background: var(--tint);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.swc__badge--accent {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.swc__name .sp {
+  flex: 1;
+}
+
+.swc__on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.swc__feel {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+  min-height: 54px;
+}
+
+.swc__chips {
+  display: flex;
+  gap: 8px;
+}
+
+.swc__chips i {
+  display: block;
+  width: 28px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+}
+
+.pv {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  height: 104px;
+  border-radius: var(--r-s);
+  border: 1px solid;
+  overflow: hidden;
+}
+
+.pv__rail {
+  border-right: 1px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 0;
+}
+
+.pv__rail b {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: block;
+}
+
+.pv__rail u {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  display: block;
+}
+
+.pv__main {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pv__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pv__head em {
+  width: 44px;
+  height: 5px;
+  border-radius: 2px;
+  display: block;
+  opacity: 0.9;
+}
+
+.pv__head span {
+  width: 20px;
+  height: 8px;
+  border-radius: 2px;
+  display: block;
+}
+
+.pv__cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  flex: 1;
+  min-height: 0;
+}
+
+.pv__cards > div {
+  border: 1px solid;
+  border-radius: 3px;
+  overflow: hidden;
+  padding: 0;
+}
+
+.pv__bar {
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.pv__bar i {
+  display: block;
+  height: 100%;
+  width: 68%;
+}

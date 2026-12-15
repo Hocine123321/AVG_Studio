@@ -85,32 +85,41 @@ export default function Overview({
       </p>
       <div className="overview">
         <div className="ovcard">
-          <p className="ovcard__label">Library spend</p>
+          <div className="ovcard__top">
+            <p className="ovcard__label">Library spend</p>
+            <button type="button" className="ovcard__link" onClick={onGoSettings}>
+              Models &amp; cost →
+            </button>
+          </div>
           <b className="ovcard__value ovcard__value--accent">{spend === null ? "—" : formatUsd(spend)}</b>
           <p className="ovcard__note">
             Across {projects.length} video{projects.length === 1 ? "" : "s"}
             {nextEstimate !== null && ` · next video est. ${formatUsd(nextEstimate)}`}
           </p>
-          <button type="button" className="ovcard__link" onClick={onGoSettings}>
-            Models &amp; cost →
-          </button>
         </div>
 
         <div className="ovcard">
-          <p className="ovcard__label">Components</p>
+          <div className="ovcard__top">
+            <p className="ovcard__label">Components</p>
+            <button type="button" className="ovcard__link" onClick={onGoHealth}>
+              Diagnostics →
+            </button>
+          </div>
           <span
             className={healthOk === null ? "chip" : healthOk ? "chip chip--ok" : "chip chip--bad"}
           >
             {healthOk === null ? "Not checked" : healthOk ? "All present" : "Needs attention"}
           </span>
           <p className="ovcard__note">FFmpeg, Pillow, moviepy — checked on this machine.</p>
-          <button type="button" className="ovcard__link" onClick={onGoHealth}>
-            Diagnostics →
-          </button>
         </div>
 
         <div className="ovcard">
-          <p className="ovcard__label">Active channel</p>
+          <div className="ovcard__top">
+            <p className="ovcard__label">Active channel</p>
+            <button type="button" className="ovcard__link" onClick={onGoChannels}>
+              Manage →
+            </button>
+          </div>
           <b className="ovcard__value ovcard__value--name">{channelLabel ?? "None active"}</b>
           <div className="ovcard__chips">
             {channelChips.map((chip) => (
@@ -119,13 +128,12 @@ export default function Overview({
               </span>
             ))}
           </div>
-          <button type="button" className="ovcard__link" onClick={onGoChannels}>
-            Manage channels →
-          </button>
         </div>
 
         <div className="ovcard">
-          <p className="ovcard__label">Storage used</p>
+          <div className="ovcard__top">
+            <p className="ovcard__label">Storage used</p>
+          </div>
           <b className="ovcard__value">{formatBytes(storageBytes)}</b>
           <p className="ovcard__note">Across every take · never auto-pruned</p>
         </div>

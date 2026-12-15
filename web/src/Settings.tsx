@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import AppearanceCard from "./AppearanceCard";
 import { portToGlobal, type SettingSpec } from "./api";
 import HealthPanel from "./HealthPanel";
 import ModelsFieldGroups from "./ModelsFieldGroups";
@@ -456,6 +457,11 @@ export default function Settings() {
               </div>
             ))
           )}
+
+          {/* Appearance sits at the foot of the page, outside the category
+              groups: it is app-wide, applies immediately on click, and is
+              visible regardless of the active tab or search (SPEC §5.6). */}
+          <AppearanceCard />
         </div>
       </div>
 

@@ -231,6 +231,29 @@ export default function StatusBar({
         <span className={`statuspill__ring${working ? " is-active" : ""}`} />
       </span>
 
+      {/* Visible label (mockup .pill, SPEC §4.1): the same `label` the aria
+          announcement already carried, now also painted - docked reads
+          "Ready", working reads the lead activity, and a WS operation's
+          own percent (when it reports one) shows in the accent. The
+          aria-label above is unchanged. */}
+      {docked ? (
+        <span className="statuspill__label" aria-hidden="true">
+          Ready
+        </span>
+      ) : (
+        label !== "" && (
+          <span className="statuspill__label" aria-hidden="true">
+            {label}
+            {activeLead !== null ? "…" : ""}
+          </span>
+        )
+      )}
+      {!docked && wsLead !== null && wsLead.percent !== null && (
+        <span className="statuspill__pct" aria-hidden="true">
+          {wsLead.percent}%
+        </span>
+      )}
+
       {/* The obvious click target spec §4 asks for: covers the WHOLE pill
           (including the docked sliver, which has no other visible
           content) rather than sitting beside it, so docked - despite

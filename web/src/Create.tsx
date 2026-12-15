@@ -179,35 +179,49 @@ export default function Create({
         <h1 className="home__title">What&rsquo;s it about?</h1>
       </header>
 
-      <textarea
-        className="create__topic"
-        placeholder="A topic, a headline, a few sentences — whatever you've got."
-        aria-label="Video topic"
-        value={topic}
-        autoFocus
-        onChange={(e) => setTopic(e.target.value)}
-      />
+      {/* One form card, single column (SPEC §5.2): the mockup's right-hand
+          "Run summary / Pipeline / recent topics" column has no data source
+          in the app, so it is left out rather than invented. The channel
+          stays a read-only chip - it is not turned into a picker - and
+          Format/Length/Tone keep their Selects, now on labelled fields. */}
+      <div className="create__form">
+        <textarea
+          className="create__topic"
+          placeholder="A topic, a headline, a few sentences — whatever you've got."
+          aria-label="Video topic"
+          value={topic}
+          autoFocus
+          onChange={(e) => setTopic(e.target.value)}
+        />
 
-      <div className="create__chips">
-        <span className="chip">Channel: {channelLabel ?? activeChannelId}</span>
-        {CHIP_IDS.map((id) => {
-          const spec = specById.get(id);
-          if (!spec || !spec.choices) return null;
-          return (
-            <label key={id} className={`create-chip${isOverridden(id) ? " create-chip--dirty" : ""}`}>
-              <span className="create-chip__label">{CHIP_LABELS[id] ?? spec.label}</span>
-              <Select
-                value={valueFor(id)}
-                options={spec.choices}
-                ariaLabel={`${CHIP_LABELS[id] ?? spec.label} for this video`}
-                onChange={(next) => setOverrides((o) => ({ ...o, [id]: next }))}
-              />
-            </label>
-          );
-        })}
+        <div className="create__grid">
+          <div className="create__field">
+            <span className="create__flabel">Channel</span>
+            <span className="chip create__channel">{channelLabel ?? activeChannelId}</span>
+          </div>
+          {CHIP_IDS.map((id) => {
+            const spec = specById.get(id);
+            if (!spec || !spec.choices) return null;
+            return (
+              <div key={id} className={`create__field${isOverridden(id) ? " create__field--dirty" : ""}`}>
+                <span className="create__flabel">{CHIP_LABELS[id] ?? spec.label}</span>
+                <Select
+                  value={valueFor(id)}
+                  options={spec.choices}
+                  ariaLabel={`${CHIP_LABELS[id] ?? spec.label} for this video`}
+                  onChange={(next) => setOverrides((o) => ({ ...o, [id]: next }))}
+                />
+              </div>
+            );
+          })}
+        </div>
+
         {specById.has(RESEARCH_ID) && (
-          <label className="create-chip">
-            <span className="create-chip__label">Research topic</span>
+          <div className="create__research">
+            <div>
+              <b>Research topic</b>
+              {specById.get(RESEARCH_ID)?.help && <p className="create__rhelp">{specById.get(RESEARCH_ID)?.help}</p>}
+            </div>
             <button
               type="button"
               role="switch"
@@ -218,22 +232,22 @@ export default function Create({
             >
               <span className="switch__thumb" aria-hidden="true" />
             </button>
-          </label>
+          </div>
         )}
-      </div>
-      <p className="create__note">Changes here apply to this video only — the channel itself is unchanged.</p>
 
-      {startError && <p className="create__error">{startError}</p>}
+        {startError && <p className="create__error">{startError}</p>}
 
-      <div className="create__actions">
-        <button
-          type="button"
-          className="btn btn--primary btn--lg"
-          onClick={handleStart}
-          disabled={!topic.trim() || starting}
-        >
-          {starting ? "Starting…" : "Start"}
-        </button>
+        <div className="create__actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={handleStart}
+            disabled={!topic.trim() || starting}
+          >
+            {starting ? "Starting…" : "Start"}
+          </button>
+          <p className="create__note">Changes here apply to this video only — the channel itself is unchanged.</p>
+        </div>
       </div>
     </div>
   );
