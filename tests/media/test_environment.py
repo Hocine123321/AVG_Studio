@@ -76,6 +76,63 @@ def test_master_output_is_never_carried_in(tmp_path):
         assert not (workspace / "master_output.mp4").exists()
 
 
+def test_caption_files_are_copied_not_hardlinked(tmp_path):
+    """`render/captions.ass` is REWRITTEN in place by the caption pass, and
+    `script/` by the writing phases. A hardlink there is the project's own
+    file under a second name, so writing the workspace copy truncates the
+    original - which is exactly what a disposable workspace must not do."""
+    project = _project(tmp_path)
+    (project / "render").mkdir()
+    (project / "script").mkdir()
+    ass = project / "render" / "captions.ass"
+    ass.write_text("Dialogue: 1,0:00:00.00,0:00:03.00,Default,,0,0,0,,Hello", encoding="utf-8")
+    brief = project / "script" / "brief.json"
+    brief.write_text("{}", encoding="utf-8")
+
+    with render_workspace(project) as workspace:
+        copy = workspace / "render" / "captions.ass"
+        assert copy.read_text(encoding="utf-8") == ass.read_text(encoding="utf-8")
+        copy.write_text("rewritten by the caption pass", encoding="utf-8")
+        (workspace / "script" / "brief.json").write_text("changed", encoding="utf-8")
+
+    assert ass.read_text(encoding="utf-8") == "Dialogue: 1,0:00:00.00,0:00:03.00,Default,,0,0,0,,Hello"
+    assert brief.read_text(encoding="utf-8") == "{}"
+
+
+def test_a_finished_render_is_moved_into_the_project(tmp_path):
+    """The workspace is deleted when the render ends, so the video it holds
+    has to leave it first. Without this every finished render threw its own
+    output away and reported a path that no longer existed."""
+    from avg.media.environment import promote_render_output
+
+    project = _project(tmp_path)
+    with render_workspace(project) as workspace:
+        (workspace / "master_output.mp4").write_bytes(b"x" * 2048)
+        target = promote_render_output(workspace, project)
+
+    assert target == project / "master_output.mp4"
+    assert target.read_bytes() == b"x" * 2048
+    assert not (workspace / "master_output.mp4").exists()
+
+
+def test_a_render_that_produced_no_usable_video_publishes_nothing(tmp_path):
+    """A missing or truncated output is not a result: the project keeps the
+    video it already had, and the caller is told there is nothing."""
+    from avg.media.environment import promote_render_output
+
+    project = _project(tmp_path)
+    existing = project / "master_output.mp4"
+    existing.write_bytes(b"the user's finished video")
+
+    with render_workspace(project) as workspace:
+        (workspace / "master_output.mp4").write_bytes(b"too small")
+        assert promote_render_output(workspace, project) is None
+        (workspace / "master_output.mp4").unlink()
+        assert promote_render_output(workspace, project) is None
+
+    assert existing.read_bytes() == b"the user's finished video"
+
+
 def test_filters_dir_dev_checkout_points_at_bundled_copy():
     from avg.media import environment
 

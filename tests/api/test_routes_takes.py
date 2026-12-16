@@ -617,6 +617,25 @@ def test_delete_take_removes_it(client, paths):
     assert [t.id for t in project.takes] == [1]
 
 
+def test_deleting_the_current_take_syncs_the_project_onto_the_new_one(client, paths):
+    """`delete_take` moves `current_take_id` to the most recent take still
+    standing, but the project's own `master_output` and `aspect_ratio` are a
+    copy of the current take's, not a lookup. Left alone they kept naming
+    the deleted take's video."""
+    project = _project(paths)
+    _seed_take1(project)
+    take2 = _add_second_take(project)
+    client.app.state.projects[project.id] = project
+
+    assert client.post(f"/api/projects/{project.id}/takes/2/select", headers=AUTH).status_code == 200
+    assert project.master_output == take2.master_output
+
+    r = client.delete(f"/api/projects/{project.id}/takes/2", headers=AUTH)
+    assert r.status_code == 200
+    assert project.current_take_id == 1
+    assert project.master_output == project.takes[0].master_output
+
+
 def test_delete_unknown_take_is_404(client, paths):
     project = _project(paths)
     _seed_take1(project)

@@ -855,3 +855,129 @@ def test_cancelling_a_waiting_render_does_not_kill_the_active_one(tmp_path, monk
     r = client.post(f"/api/projects/{active}/cancel", headers={"X-AVG-Token": "t0k"})
     assert r.status_code == 200
     assert cancels["n"] == 1, "cancelling the active render did not reach the engine"
+
+
+def test_a_finished_render_is_published_into_the_project(tmp_path):
+    """`/render` works in a disposable workspace, which is deleted when the
+    job ends. The finished video has to be moved into the project itself
+    before that, and the event has to name where it actually landed.
+
+    Without this every successful `/render` left its output in the temp
+    workspace, deleted it with the workspace, and reported a finished video
+    whose path no longer existed a moment later.
+    """
+    from avg.core.events import RenderFinished
+    from avg.core.models import ProjectDoc, Take
+
+    output_root = tmp_path / "output"
+    folder = output_root / "proj-publish"
+    folder.mkdir(parents=True)
+    now = datetime.now(timezone.utc)
+    project = ProjectDoc(
+        id="proj-publish",
+        title="T",
+        folder=folder,
+        created=now,
+        takes=[Take(id=1, label="Take 1", created=now, storage="root")],
+        current_take_id=1,
+    )
+    (folder / "project.json").write_text(project.model_dump_json(), encoding="utf-8")
+
+    client = TestClient(
+        create_app(
+            token="t0k",
+            output_root=output_root,
+            thumb_cache_dir=tmp_path / "thumbs",
+            settings_path=tmp_path / "settings.json",
+            channels_dir=tmp_path / "channels",
+            secrets_path=tmp_path / "secrets.dat",
+            errors_path=tmp_path / "errors.json",
+            model_cache_path=tmp_path / "working_models.json",
+            model_prefs_path=tmp_path / "model_prefs.json",
+            channel_defaults_path=tmp_path / "channel_defaults.json",
+            quick_settings_path=tmp_path / "quick_settings.json",
+        )
+    )
+
+    class _Engine:
+        def render(self, request, project_id, *, on_stderr=None):
+            output = request.project_folder / "master_output.mp4"
+            output.write_bytes(b"v" * 2048)
+            yield RenderFinished(project_id=project_id, output=output, size_bytes=2048)
+
+        def cancel(self):  # pragma: no cover - nothing cancels here
+            pass
+
+    client.app.state.engine = _Engine()
+
+    r = client.post("/api/projects/proj-publish/render", headers={"X-AVG-Token": "t0k"})
+    assert r.status_code == 202
+    job = client.app.state.jobs.get("proj-publish")
+    if job is not None:
+        job.thread.join(timeout=10)
+
+    project = client.app.state.projects["proj-publish"]
+    assert project.master_output == folder / "master_output.mp4"
+    assert project.master_output.is_file()
+    assert project.takes[0].master_output == project.master_output
+
+
+def test_a_render_that_produces_no_video_leaves_the_old_one_alone(tmp_path):
+    """A render that exits cleanly without a usable mp4 is a failure, not a
+    finished video: the project keeps the video it already had, and the phase
+    is marked failed rather than done."""
+    from avg.core.events import RenderFinished
+    from avg.core.models import ProjectDoc, Take
+
+    output_root = tmp_path / "output"
+    folder = output_root / "proj-empty"
+    folder.mkdir(parents=True)
+    existing = folder / "master_output.mp4"
+    existing.write_bytes(b"the user's previous video")
+    now = datetime.now(timezone.utc)
+    project = ProjectDoc(
+        id="proj-empty",
+        title="T",
+        folder=folder,
+        created=now,
+        takes=[Take(id=1, label="Take 1", created=now, storage="root")],
+        current_take_id=1,
+    )
+    (folder / "project.json").write_text(project.model_dump_json(), encoding="utf-8")
+
+    client = TestClient(
+        create_app(
+            token="t0k",
+            output_root=output_root,
+            thumb_cache_dir=tmp_path / "thumbs",
+            settings_path=tmp_path / "settings.json",
+            channels_dir=tmp_path / "channels",
+            secrets_path=tmp_path / "secrets.dat",
+            errors_path=tmp_path / "errors.json",
+            model_cache_path=tmp_path / "working_models.json",
+            model_prefs_path=tmp_path / "model_prefs.json",
+            channel_defaults_path=tmp_path / "channel_defaults.json",
+            quick_settings_path=tmp_path / "quick_settings.json",
+        )
+    )
+
+    class _Engine:
+        def render(self, request, project_id, *, on_stderr=None):
+            # Exits cleanly having written nothing to the workspace.
+            yield RenderFinished(project_id=project_id, output=request.project_folder / "master_output.mp4", size_bytes=0)
+
+        def cancel(self):  # pragma: no cover - nothing cancels here
+            pass
+
+    client.app.state.engine = _Engine()
+
+    r = client.post("/api/projects/proj-empty/render", headers={"X-AVG-Token": "t0k"})
+    assert r.status_code == 202
+    job = client.app.state.jobs.get("proj-empty")
+    if job is not None:
+        job.thread.join(timeout=10)
+
+    project = client.app.state.projects["proj-empty"]
+    assert existing.read_bytes() == b"the user's previous video"
+    assert project.phases["render"].status == "failed"
+    assert project.master_output == existing

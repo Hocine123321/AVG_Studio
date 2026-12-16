@@ -74,6 +74,7 @@ from avg.config.settings import SettingsDoc, load_settings, save_settings, sugge
 from avg.config.settings import load_render_settings
 from avg.config.user_assets import default_errors_path, default_model_prefs_path, default_working_models_path
 from avg.core.error_store import ErrorStore, classify
+from avg.core.errors import ErrorKind
 from avg.core.model_cache import ModelCache
 from avg.core.model_prefs import ModelPrefs
 from avg.core.take_log import TakeLog, log_path_for
@@ -89,7 +90,7 @@ from avg.core.settings_schema import (
 from avg.core.takes import take_root
 from avg.core.sysinfo import total_ram_gb as _total_ram_gb
 from avg.media.thumbnails import IMAGE_EXTENSIONS, default_cache_dir, list_image_files, thumbnail_for
-from avg.media.environment import render_workspace
+from avg.media.environment import promote_render_output, render_workspace
 from avg.pipeline.create import new_project, save_project
 from avg.pipeline.phase import CancellationToken
 
@@ -1282,10 +1283,34 @@ def create_app(
                 # the folder itself. render_project writes master_output.mp4
                 # into the folder it is given, so rendering in place would
                 # overwrite the finished video the user already has - their
-                # actual work, with no undo - and destroy the original that
-                # Slice 1 exists to compare the new output against.
+                # actual work, with no undo - while the render is still
+                # running, and a render that then failed would have destroyed
+                # it for nothing.
+                #
+                # `_drain_render` publishes the finished file back into the
+                # real folder the moment the engine reports it, while the
+                # workspace still exists, and emits the event naming THAT
+                # path. Without that step a successful `/render` reported a
+                # finished video and then deleted it with the workspace.
                 with render_workspace(req.project_folder) as workspace:
-                    _run_render(req.model_copy(update={"project_folder": workspace}))
+                    finished = _run_render(
+                        req.model_copy(update={"project_folder": workspace}),
+                        req.project_folder,
+                    )
+                if finished is not None:
+                    # `_apply_terminal_event` already put the published path
+                    # on the cached project; a take keeps its own copy of that
+                    # value, so it is synced here rather than being left to
+                    # show a finished render with nothing to play.
+                    project = app.state.projects.get(project_id)
+                    if project is not None:
+                        take = next(
+                            (t for t in project.takes if t.id == project.current_take_id), None
+                        )
+                        if take is not None:
+                            take.master_output = project.master_output
+                        with suppress(Exception):
+                            save_project(project)
             except BaseException as exc:
                 detail = "".join(traceback.format_exception(exc))
                 take_log.error(f"{type(exc).__name__}: {exc}", detail=detail)
@@ -1315,7 +1340,13 @@ def create_app(
             """
             take_log.error("render stderr", detail=text)
 
-        def _run_render(req: RenderRequest) -> None:
+        def _run_render(req: RenderRequest, real_folder: Path) -> bool:
+            """Drain one render in the workspace. True if it published a video.
+
+            `real_folder` is the project's own folder. `req` names the
+            disposable workspace, so a finished `master_output.mp4` has to be
+            moved out of it before this returns - see `promote_render_output`.
+            """
             # One render at a time, however many pipelines are in flight.
             # `MediaEngine` spawns a child process, and two of those would
             # contend for the same cores and the same vendored ffmpeg. The
@@ -1347,27 +1378,61 @@ def create_app(
                 # left naming a render that has finished.
                 app.state.engine_project_id = project_id
                 try:
-                    _drain_render(req)
+                    return _drain_render(req, real_folder)
                 finally:
                     app.state.engine_project_id = None
 
-        def _drain_render(req: RenderRequest) -> None:
-            # A plain `for` loop that is never broken out of early - this is
-            # what guarantees MediaEngine.render's generator (and the
-            # child-process join in its `finally`) runs to completion even
-            # when it ends in PhaseFailed or RenderCancelled rather than
-            # RenderFinished. Nobody else consumes this generator, so if this
-            # loop stopped early the child would never be joined.
+        def _drain_render(req: RenderRequest, real_folder: Path) -> bool:
+            """Forward every event, publishing a finished video on the way.
+
+            Returns whether a usable video reached the project folder. A
+            plain `for` loop that is never broken out of early - this is what
+            guarantees `MediaEngine.render`'s generator (and the child-process
+            join in its `finally`) runs to completion even when it ends in
+            PhaseFailed or RenderCancelled rather than RenderFinished. Nobody
+            else consumes this generator, so if this loop stopped early the
+            child would never be joined.
+            """
+            published = False
             for event in app.state.engine.render(req, project_id, on_stderr=_log_stderr):
-                with suppress(Exception):
-                    take_log.event(event.model_dump(mode="json"))
+                if isinstance(event, RenderFinished):
+                    # The engine names a file in the disposable workspace,
+                    # which is deleted when this job's `with` closes. Moving
+                    # it into the project HERE, while it is still on disk, is
+                    # what makes a finished render something the user keeps -
+                    # and the event is re-stamped with the path it landed on,
+                    # since the workspace one is about to stop existing.
+                    target = promote_render_output(req.project_folder, real_folder)
+                    if target is None:
+                        with suppress(Exception):
+                            app.state.error_store.record(
+                                severity="needs_review",
+                                source="pipeline",
+                                summary="render finished but produced no usable video",
+                                detail=f"expected {event.output}",
+                                context={"project_id": project_id, "phase": "render"},
+                            )
+                        event = PhaseFailed(
+                            project_id=project_id,
+                            phase="render",
+                            kind=ErrorKind.bug,
+                            message="the render finished without producing a usable video",
+                            detail="master_output.mp4 was missing or truncated",
+                        )
+                    else:
+                        published = True
+                        event = event.model_copy(
+                            update={"output": target, "size_bytes": target.stat().st_size}
+                        )
+
                 if isinstance(event, PhaseFailed):
                     with suppress(Exception):
                         app.state.error_store.record(
-                            # `.value`, not `str()`: ErrorKind is a str-Enum, so `str()` gives
-                        # "ErrorKind.bug" and `classify` matches none of its
-                        # names - which silently filed every failure as `low`.
-                        severity=classify(kind=event.kind.value, status=None, source="pipeline"),
+                            # `.value`, not `str()`: ErrorKind is a str-Enum,
+                            # so `str()` gives "ErrorKind.bug" and `classify`
+                            # matches none of its names - which silently filed
+                            # every failure as `low`.
+                            severity=classify(kind=event.kind.value, status=None, source="pipeline"),
                             source="pipeline",
                             summary=f"render failed: {event.message}",
                             detail=event.detail or "",
@@ -1377,9 +1442,16 @@ def create_app(
                 # suppressed: neither may abort this `for` loop early, because
                 # that would skip the rest of the drain and leave the child
                 # process unjoined.
+                #
+                # Logged after the re-stamp above, so the run log names where
+                # the video actually landed - never the workspace path, which
+                # no longer exists by the time anyone reads the log.
+                with suppress(Exception):
+                    take_log.event(event.model_dump(mode="json"))
                 _emit(event)
                 with suppress(Exception):
                     _apply_terminal_event(app.state.projects.get(project_id), event)
+            return published
 
         cap = _max_parallel(app.state)
         at_capacity = app.state.jobs.count_running() >= cap

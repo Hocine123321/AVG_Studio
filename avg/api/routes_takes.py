@@ -64,7 +64,6 @@ comment for why it closes over `project`, not `shadow_project`.
 
 from __future__ import annotations
 
-import asyncio
 import os
 import threading
 import traceback
@@ -654,7 +653,6 @@ async def create_take(project_id: str, body: TakeRequest, request: Request) -> T
     )
 
     cancel_token = CancellationToken()
-    loop = asyncio.get_running_loop()
 
     # One run log for THIS take - its own id, never `project.current_take_id`
     # (which stays pointed at whichever take was current before this run
@@ -681,8 +679,18 @@ async def create_take(project_id: str, body: TakeRequest, request: Request) -> T
         _verbose = False
     take_log = TakeLog(log_path_for(project, new_take.id), verbose=_verbose)
 
-    async def _dispatch(event: Any) -> None:
-        await app_state.manager.broadcast(event.model_dump(mode="json"))
+    def _emit(event: Any) -> None:
+        """Broadcast one event from the worker thread.
+
+        Through the manager, which schedules each send onto the loop that owns
+        its socket. This used to schedule onto the loop of the REQUEST that
+        started the take - a loop that closes the moment the 201 is returned,
+        after which every event was dropped with "Event loop is closed" into a
+        `suppress(Exception)`, silently: the take ran, and the screen showed
+        none of it.
+        """
+        with suppress(Exception):
+            app_state.manager.broadcast_threadsafe(event.model_dump(mode="json"))
 
     def _log(event: Any) -> None:
         """Log one event, and record it if it is a failure - the exact
@@ -739,9 +747,7 @@ async def create_take(project_id: str, body: TakeRequest, request: Request) -> T
                 if isinstance(event, (PhaseFailed, PipelineCancelled)):
                     success = False
                 _log(event)
-                with suppress(Exception):
-                    fut = asyncio.run_coroutine_threadsafe(_dispatch(event), loop)
-                    fut.result()
+                _emit(event)
         except BaseException as exc:
             # A worker-thread crash used to vanish here too - the same gap
             # avg.api.app's own two sites already closed. Recorded, then
@@ -811,6 +817,7 @@ async def delete_take_route(project_id: str, take_id: int, request: Request) -> 
     project = _get_project(request.app.state, project_id)
     _get_take(project, take_id)  # 404 before delete_take's own (ValueError-based) checks
 
+    previous_current = project.current_take_id
     try:
         _delete_take(project, take_id)
     except ValueError as exc:
@@ -818,6 +825,16 @@ async def delete_take_route(project_id: str, take_id: int, request: Request) -> 
         # is "cannot delete the last remaining take" - a business rule, not
         # a missing-resource error.
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    if project.current_take_id != previous_current:
+        # The deleted take was the current one, so `delete_take` moved the
+        # pointer to the most recent take still standing. `master_output` and
+        # `aspect_ratio` on the project are a copy of the current take's,
+        # not a lookup - leaving them behind is how Home's thumbnail and the
+        # export kept serving the deleted take's video, and kept describing
+        # the deleted take's frame.
+        current = next(t for t in project.takes if t.id == project.current_take_id)
+        _sync_current_take(project, current)
 
     save_project(project)
     return {"deleted": True, "current_take_id": project.current_take_id}

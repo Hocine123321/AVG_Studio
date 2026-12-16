@@ -232,18 +232,41 @@ def suppress_console_windows() -> None:
 # finished video that project already holds - the user's actual work, with no
 # undo.
 #
-# Slice 1 re-renders existing projects specifically to compare the new output
-# against the original, so overwriting the original destroys the very thing
-# being compared against.
+# `render_workspace` gives the render a disposable copy to work in, so the
+# project folder is untouched for the DURATION of a render: a render that
+# fails, is cancelled, or crashes the child leaves the video the user already
+# had exactly where it was. Only a render that actually finished replaces it,
+# and `promote_render_output` below is the one function that does that.
 #
-# `render_workspace` gives the render a disposable copy to work in. The
-# original folder is opened read-only and never written to.
+# Keeping the workspace and never promoting out of it was a real defect: the
+# finished video was deleted along with the workspace, so `/render` reported
+# success and left the user with nothing, having written a %TEMP% path into
+# the project's `master_output` on the way.
 
 # Copied into the workspace because the render reads them. Everything else in
 # a project folder (previous outputs, logs, scratch) is not an input, so it is
 # left behind rather than duplicated.
-_INPUT_DIRS = ("images", "audio", "render", "script")
+#
+# Which ones get a hardlink and which get a real copy is a correctness
+# decision, not a size one. `images/` and `audio/` are the big folders and are
+# only ever READ, so a link costs nothing. `script/` and `render/` are small
+# and the render WRITES into both - the caption pass rewrites
+# `render/captions.ass` and writes `captions.srt`, and opening a hardlinked
+# file for writing truncates the user's own copy. A workspace that can damage
+# the project it was made from is not disposable.
+_LINK_DIRS = ("images", "audio")
+_COPY_DIRS = ("script", "render")
 _INPUT_FILES = ("project.json", "pipeline_state.json")
+
+#: Anything smaller than this was never a real video, however cleanly the
+#: encoder returned - the same guard `avg.media.child` and
+#: `avg.pipeline.phases.render` apply to their own output.
+_MIN_OUTPUT_BYTES = 1024
+
+
+def _copy_file(source: Path, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, dest)
 
 
 def _link_file(source: Path, dest: Path) -> None:
@@ -259,15 +282,17 @@ def _link_file(source: Path, dest: Path) -> None:
         shutil.copy2(source, dest)
 
 
-def _link_tree(source: Path, dest: Path) -> None:
-    """`_link_file` over a whole directory, preserving its shape."""
+def _link_tree(source: Path, dest: Path, *, link: bool = True) -> None:
+    """`_link_file` (or `_copy_file`) over a whole directory, keeping its shape."""
     dest.mkdir(parents=True, exist_ok=True)
     for item in sorted(source.rglob("*")):
         target = dest / item.relative_to(source)
         if item.is_dir():
             target.mkdir(parents=True, exist_ok=True)
-        else:
+        elif link:
             _link_file(item, target)
+        else:
+            _copy_file(item, target)
 
 
 @contextmanager
@@ -280,18 +305,28 @@ def render_workspace(project_folder: Path, keep: bool | None = None) -> Iterator
     leftover that would make a failed render look successful.
 
     Inputs are HARDLINKED where the filesystem allows it and copied only
-    where it does not. A real project is images and audio measured in
-    hundreds of megabytes, and copying them was why a render sat silent
-    for minutes before the child process even started. A hardlink is the
-    same bytes under a second name, so the no-master_output property above
-    is untouched: nothing in the render writes over an input in place, it
-    only adds the output file.
+    where it does not, for the folders the render only reads (`images/`,
+    `audio/`). A real project is images and audio measured in hundreds of
+    megabytes, and copying them was why a render sat silent for minutes
+    before the child process even started. A hardlink is the same bytes under
+    a second name, so the no-master_output property above is untouched:
+    nothing in the render writes over an input in place, it only adds the
+    output file.
+
+    `script/` and `render/` are COPIES, not links, however small they are:
+    the caption pass rewrites `render/captions.ass` in place and writes
+    `render/captions.srt`, and a hardlinked file opened for writing truncates
+    every other name for the same bytes - including the project's own.
 
     `keep=None` reads `AVG_KEEP_RENDER_WORKSPACE`. This used to be passed
     `True` unconditionally by the render route, so every render ever run
     left a full copy of the project in `%TEMP%` permanently - the escape
     hatch for inspecting a render's workspace is worth keeping, but it
     cannot be the default.
+
+    The workspace is disposable but its OUTPUT is not - see
+    `promote_render_output`, which the caller uses on success before this
+    context closes.
     """
     if keep is None:
         keep = os.environ.get("AVG_KEEP_RENDER_WORKSPACE", "").strip().lower() in (
@@ -302,15 +337,58 @@ def render_workspace(project_folder: Path, keep: bool | None = None) -> Iterator
         )
     workspace = Path(tempfile.mkdtemp(prefix="avg-render-"))
     try:
-        for name in _INPUT_DIRS:
+        for name in _LINK_DIRS:
             source = project_folder / name
             if source.is_dir():
-                _link_tree(source, workspace / name)
+                _link_tree(source, workspace / name, link=True)
+        for name in _COPY_DIRS:
+            source = project_folder / name
+            if source.is_dir():
+                _link_tree(source, workspace / name, link=False)
         for name in _INPUT_FILES:
             source = project_folder / name
             if source.is_file():
-                _link_file(source, workspace / name)
+                _copy_file(source, workspace / name)
         yield workspace
     finally:
         if not keep:
             shutil.rmtree(workspace, ignore_errors=True)
+
+
+def promote_render_output(workspace: Path, project_folder: Path) -> Path | None:
+    """Move a finished render's `master_output.mp4` out of the workspace.
+
+    Returns the project's new video, or `None` if the workspace holds no
+    usable one - which the caller must treat as "the render did not produce
+    a video", never as success.
+
+    The workspace exists so a failed render cannot destroy the video the
+    user already had (`avg.core.takes` and `avg.media.engine` carry the same
+    invariant). It therefore only ever held the answer, never published it:
+    without this step a successful `/render` deleted its own output along
+    with the workspace and left the project exactly as it was, while the
+    event stream reported a finished video and handed the UI a path in
+    `%TEMP%` that no longer existed a moment later.
+
+    `os.replace` rather than a copy: the workspace and the project are on the
+    same volume in the overwhelmingly common case (both under the user's temp
+    and library roots), and where they are not, `os.replace` raises
+    `OSError` and the `shutil.move` fallback copies across. Both leave the
+    destination either complete or untouched, never half-written.
+
+    Not atomic in the strict sense `save_project` is - a crash between the
+    unlink and the move can lose the old video. Accepted deliberately: the
+    alternative is publishing a video the user has not seen yet into a
+    project folder that other readers assume holds a finished render, and a
+    render that got this far has already replaced the old file by definition.
+    """
+    produced = Path(workspace) / "master_output.mp4"
+    if not produced.is_file() or produced.stat().st_size < _MIN_OUTPUT_BYTES:
+        return None
+    target = Path(project_folder) / "master_output.mp4"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.replace(produced, target)
+    except OSError:
+        shutil.move(str(produced), str(target))
+    return target
