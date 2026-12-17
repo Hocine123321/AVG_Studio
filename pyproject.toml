@@ -55,6 +55,10 @@ dependencies = [
     # requirement, not a test tool. Should be back-ported the same way
     # edge-tts was.
     "httpx",
+    # The agent endpoint (avg/mcp/): the official Model Context Protocol SDK.
+    # 2.x has a different layout from 1.x (`mcp.server.mcpserver`, not
+    # `mcp.server.fastmcp`); the upper bound keeps a 3.0 from breaking it.
+    "mcp>=2,<3",
 ]
 
 [project.optional-dependencies]

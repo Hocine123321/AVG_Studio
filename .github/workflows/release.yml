@@ -12,6 +12,7 @@ name: Release
 # DRY RUN: pushing a change to THIS FILE on a development branch runs the whole
 # thing except the final publish, and reports what would have been attached.
 # That is how a release workflow gets tested without cutting a release.
+# (Last dry run: 2026-12-17, after the test gate was fixed.)
 on:
   push:
     tags: ["v*"]
