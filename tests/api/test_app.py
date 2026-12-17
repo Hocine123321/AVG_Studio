@@ -1044,7 +1044,10 @@ def test_a_render_that_produces_no_video_leaves_the_old_one_alone(tmp_path):
         title="T",
         folder=folder,
         created=now,
-        takes=[Take(id=1, label="Take 1", created=now, storage="root")],
+        # The project must actually HOLD the existing video for "leaves the old
+        # one alone" to mean anything; the file on disk alone proves nothing.
+        master_output=existing,
+        takes=[Take(id=1, label="Take 1", created=now, storage="root", master_output=existing)],
         current_take_id=1,
         # Recorded, because that is the only way "leaves the old one alone"
         # can be asserted at all: a project that has already published a
