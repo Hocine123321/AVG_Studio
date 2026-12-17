@@ -1,0 +1,124 @@
+name: Release
+
+# Publishes a GitHub release whose assets are the individual downloads - one
+# Windows installer, one AppImage, one deb, plus SHA256SUMS.txt. Each is its
+# own file (never a zip of several), so a user picks the one they need.
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# The tag's version is stamped on the installers. The build and every test and
+# smoke test run first (desktop.yml); nothing is published if any of them fail.
+#
+# DRY RUN: pushing a change to THIS FILE on a development branch runs the whole
+# thing except the final publish, and reports what would have been attached.
+# That is how a release workflow gets tested without cutting a release.
+on:
+  push:
+    tags: ["v*"]
+    branches: [electron, "electron-*"]
+    paths: [".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Work out the version
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/v}"
+            if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::tag 'v$tag' is not a version like v1.2.3 or v1.2.3-rc.1"; exit 1
+            fi
+            echo "version=$tag" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            [[ "$tag" == *-* ]] && echo "prerelease=true" >> "$GITHUB_OUTPUT" || echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          else
+            # Dry run: keep the version in desktop/package.json, publish nothing.
+            echo "version=" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build and test
+    needs: prepare
+    uses: ./.github/workflows/desktop.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    name: Publish release
+    needs: [prepare, build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: AVG-Studio-*
+          merge-multiple: true   # each artifact holds one file; this just puts them side by side
+          path: assets
+
+      - name: Check exactly the expected downloads are present
+        shell: bash
+        working-directory: assets
+        run: |
+          shopt -s nullglob
+          appimages=(*.AppImage); debs=(*.deb); exes=(*.exe)
+          if [[ ${#appimages[@]} -ne 1 || ${#debs[@]} -ne 1 || ${#exes[@]} -ne 1 ]]; then
+            echo "::error::expected one AppImage, one deb and one exe; found: $(ls)"; exit 1
+          fi
+          if [[ "${{ needs.prepare.outputs.publish }}" == "true" ]]; then
+            for f in "${appimages[0]}" "${debs[0]}" "${exes[0]}"; do
+              [[ "$f" == *"${{ needs.prepare.outputs.version }}"* ]] || { echo "::error::$f does not carry version ${{ needs.prepare.outputs.version }}"; exit 1; }
+            done
+          fi
+          sha256sum -- *.AppImage *.deb *.exe > SHA256SUMS.txt
+          ls -l
+
+      - name: Write the release text
+        shell: bash
+        run: |
+          cd assets
+          cat > ../notes.md <<NOTES
+          ## Which file do I download?
+
+          Pick **one**:
+
+          | You use | Download |
+          |---|---|
+          | Windows 10 / 11 | \`$(ls *.exe)\` |
+          | Linux, any distribution | \`$(ls *.AppImage)\` — make it executable (\`chmod +x\`) and run it |
+          | Debian, Ubuntu, Linux Mint | \`$(ls *.deb)\` — \`sudo apt install ./$(ls *.deb)\` |
+
+          Windows may show a SmartScreen warning: the installer is not code-signed yet. \`SHA256SUMS.txt\` lets you verify a download.
+          NOTES
+          sed -i 's/^          //' ../notes.md
+
+      - name: Dry run - report what would be published
+        if: needs.prepare.outputs.publish != 'true'
+        shell: bash
+        run: |
+          list=$(cd assets && ls -l | tail -n +2 | awk '{print $5, $9}')
+          echo "::notice title=release dry run::would attach:%0A$(echo "$list" | sed ':a;N;$!ba;s/\n/%0A/g')"
+          cat notes.md
+
+      - name: Publish
+        if: needs.prepare.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: assets/*
+          fail_on_unmatched_files: true
+          body_path: notes.md
+          generate_release_notes: true
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}

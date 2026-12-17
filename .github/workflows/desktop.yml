@@ -3,13 +3,22 @@ name: Desktop build
 # One matrix, one script (tools/build_desktop.py), every installer.
 # electron-builder cannot cross-build the frozen Python server, so each OS
 # builds its own: Linux -> AppImage + deb, Windows -> NSIS .exe.
+#
+# Releases are `release.yml`'s job: it calls this workflow with a version and
+# then publishes the installers. This one only builds and tests.
 on:
   push:
     # `electron` is the development branch; Linux-port is frozen and not built.
     branches: [electron, "electron-*"]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to stamp on the installers (e.g. 0.2.0). Empty = use desktop/package.json."
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -76,6 +85,14 @@ jobs:
         if: always()
         run: python tools/ci_annotate_junit.py pytest.xml
 
+      # Installer file names carry the version from desktop/package.json, so a
+      # release stamps the tag's version there first (not committed).
+      - name: Set app version
+        if: ${{ inputs.version }}
+        shell: bash
+        working-directory: desktop
+        run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
+
       - name: Build installers
         run: python tools/build_desktop.py
 
@@ -97,29 +114,32 @@ jobs:
       - name: Smoke test - frozen render
         run: python tools/smoke_desktop.py render
 
-      - uses: actions/upload-artifact@v4
+      # One artifact per installer, never a zip holding several: someone who
+      # needs the AppImage should not have to download the deb with it.
+      # (Installers are already compressed, so skip a pointless second pass.)
+      - name: Upload AppImage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
         with:
-          name: installers-${{ runner.os }}
-          path: |
-            release/*.AppImage
-            release/*.deb
-            release/*.exe
+          name: AVG-Studio-Linux-AppImage
+          path: release/*.AppImage
           if-no-files-found: error
+          compression-level: 0
 
-  release:
-    name: Publish GitHub release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
+      - name: Upload deb
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
         with:
-          pattern: installers-*
-          merge-multiple: true
-          path: release
-      - uses: softprops/action-gh-release@v2
+          name: AVG-Studio-Linux-deb
+          path: release/*.deb
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
         with:
-          files: release/*
-          generate_release_notes: true
+          name: AVG-Studio-Windows-exe
+          path: release/*.exe
+          if-no-files-found: error
+          compression-level: 0
