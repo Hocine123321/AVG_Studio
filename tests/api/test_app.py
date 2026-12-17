@@ -426,6 +426,110 @@ def test_resuming_does_not_create_a_take(tmp_path, monkeypatch):
     assert res.json()["take_id"] == after["current_take_id"]
 
 
+def test_resume_runs_in_the_current_takes_own_folder(tmp_path, monkeypatch):
+    """A resume continues the CURRENT TAKE, so it has to run inside that take's
+    own folder (`takes/<id>/`) and advance THAT take's records. The runner was
+    handed the project itself, whose folder is the project root - so "Continue"
+    on a re-run take wrote into the root and reported progress on records the
+    screen was not showing, and the take it was continuing stayed empty."""
+    from avg.core.models import Take
+    from avg.core.takes import take_folder
+
+    seen: list[tuple[Path, dict]] = []
+
+    def run(project, **kwargs):
+        seen.append((Path(project.folder), project.phases))
+        return iter(())
+
+    client = _pipeline_client(tmp_path, monkeypatch, run)
+    project_id = client.post(
+        "/api/projects", headers={"X-AVG-Token": "t0k"}, json={"topic": "T"}
+    ).json()["id"]
+    _join_job(client, project_id)
+    # Waits for the startup scan (see `list_projects`), which is the only
+    # thing that guarantees `app.state.projects` is this client's dict.
+    client.get("/api/projects", headers={"X-AVG-Token": "t0k"})
+
+    project = client.app.state.projects[project_id]
+    take2 = Take(
+        id=2,
+        label="Take 2",
+        created=datetime.now(timezone.utc),
+        storage="own",
+        settings_snapshot={"video_form": "longform"},
+    )
+    project.takes.append(take2)
+    project.current_take_id = 2
+
+    res = client.post(
+        f"/api/projects/{project_id}/resume",
+        headers={"X-AVG-Token": "t0k"},
+        json={"from_phase": "render"},
+    )
+    assert res.status_code == 202
+    _join_job(client, project_id)
+
+    folder, phases = seen[-1]
+    assert folder == take_folder(project, 2)
+    assert phases is take2.phases
+
+
+def test_a_failed_phase_is_recorded_against_its_own_phase(tmp_path):
+    """The cached project's terminal-event fold wrote every `PhaseFailed` onto
+    `render`, so a run that died at Brief showed "Render: failed" - and that
+    record outlived the failure, so resuming past it still showed Render
+    failed."""
+    from avg.core.events import PhaseFailed
+    from avg.core.errors import ErrorKind
+    from avg.core.models import ProjectDoc, Take
+
+    output_root = tmp_path / "output"
+    folder = output_root / "proj-fail"
+    folder.mkdir(parents=True)
+    now = datetime.now(timezone.utc)
+    project = ProjectDoc(
+        id="proj-fail",
+        title="T",
+        folder=folder,
+        created=now,
+        takes=[Take(id=1, label="Take 1", created=now, storage="root")],
+        current_take_id=1,
+    )
+    (folder / "project.json").write_text(project.model_dump_json(), encoding="utf-8")
+
+    client = TestClient(
+        create_app(
+            token="t0k",
+            output_root=output_root,
+            thumb_cache_dir=tmp_path / "thumbs",
+            settings_path=tmp_path / "settings.json",
+            channels_dir=tmp_path / "channels",
+            secrets_path=tmp_path / "secrets.dat",
+            errors_path=tmp_path / "errors.json",
+            model_cache_path=tmp_path / "working_models.json",
+            model_prefs_path=tmp_path / "model_prefs.json",
+            channel_defaults_path=tmp_path / "channel_defaults.json",
+            quick_settings_path=tmp_path / "quick_settings.json",
+        )
+    )
+
+    from avg.api.app import _apply_terminal_event
+
+    # Waits for the startup scan before reaching into `app.state.projects`.
+    client.get("/api/projects", headers={"X-AVG-Token": "t0k"})
+
+    _apply_terminal_event(
+        client.app.state.projects["proj-fail"],
+        PhaseFailed(
+            project_id="proj-fail", phase="brief", kind=ErrorKind.quota, message="out of credits"
+        ),
+    )
+
+    project = client.app.state.projects["proj-fail"]
+    assert project.phases["brief"].status == "failed"
+    assert "render" not in project.phases
+
+
 def test_resume_starts_from_the_phase_it_was_given(tmp_path, monkeypatch):
     """`from_phase` is a REGISTRY key; the runner takes an id. A resume that
     quietly restarted at zero would redo - and re-pay for - the whole video."""
@@ -942,6 +1046,10 @@ def test_a_render_that_produces_no_video_leaves_the_old_one_alone(tmp_path):
         created=now,
         takes=[Take(id=1, label="Take 1", created=now, storage="root")],
         current_take_id=1,
+        # Recorded, because that is the only way "leaves the old one alone"
+        # can be asserted at all: a project that has already published a
+        # video is the case this guards.
+        master_output=existing,
     )
     (folder / "project.json").write_text(project.model_dump_json(), encoding="utf-8")
 

@@ -167,9 +167,12 @@ class Phase(Protocol):
         """Do the phase's work.
 
         Raise `avg.core.errors.AvgError` for a classified provider/media
-        failure, or let any other exception propagate - either way the
-        runner turns it into a `PhaseFailed` event and halts the run rather
-        than crashing its caller. Must not return a value: progress and any
-        other reporting go through `ctx.emit`, never a return channel.
+        failure, or `avg.core.errors.PhaseCancelled` when the user stopped a
+        phase that was already under way - a cancel the runner reports the
+        same way it reports one noticed between phases, never as a failure.
+        Any other exception propagates and is treated as a bug. Either way the
+        runner turns it into a typed event and halts the run rather than
+        crashing its caller. Must not return a value: progress and any other
+        reporting go through `ctx.emit`, never a return channel.
         """
         ...

@@ -14,6 +14,24 @@ class AvgError(Exception):
         self.kind, self.message, self.detail = kind, message, detail
 
 
+class PhaseCancelled(Exception):
+    """The user stopped a phase that was already running.
+
+    NOT a failure, and deliberately not an `AvgError`: a phase raising this
+    says "the person watching pressed Cancel", which the runner turns into
+    `PipelineCancelled` - the same event a cancel noticed between phases
+    produces. Raising `AvgError(ErrorKind.bug, "render cancelled")` instead,
+    as the render phase used to, filed every user cancel in the error panel as
+    a bug and left the phase record reading `failed` for work nobody claims
+    went wrong. `avg.core.events.RenderCancelled` already carries the same
+    distinction at the event level; this is that distinction for the control
+    flow, so the runner does not have to guess from a message string.
+    """
+
+    def __init__(self, message: str = "cancelled") -> None:
+        super().__init__(message)
+
+
 def report_degradation(ctx: Any, summary: str) -> None:
     """Record that a phase produced something worse than it was asked for.
 

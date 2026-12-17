@@ -278,10 +278,37 @@ def _start_next_queued(app: FastAPI) -> None:
         job.thread.start()
 
 
+def _current_take_root(project: ProjectDoc) -> Path:
+    """Where the project's CURRENT take keeps its files.
+
+    `take_root`, never `project.folder`: a re-run take owns `takes/<id>/`,
+    while take 1 and every legacy project store at the project root itself.
+    Every route that reaches for a project's artifacts by id has to ask this
+    question the same way, or one of them renders the previous take's files
+    (`avg.pipeline.phases.render` and `avg.core.take_log` already go through
+    `take_root` for exactly this reason).
+    """
+    if project.current_take_id is None:
+        return Path(project.folder)
+    return take_root(project, project.current_take_id)
+
+
 def _build_render_request(
-    project: ProjectDoc, output_root: Path, *, channel_settings: dict | None = None
+    project: ProjectDoc,
+    output_root: Path,
+    *,
+    channel_settings: dict | None = None,
+    folder: Path | None = None,
 ) -> RenderRequest:
     """Combine a project's folder with the legacy app's render settings.
+
+    `folder` is where the render should actually work, and defaults to
+    `project.folder`. It exists because a project's CURRENT TAKE does not
+    always live there: a re-run take keeps its artifacts under
+    `takes/<id>/` (`avg.core.takes.take_root`), and rendering the project
+    root for such a project rendered the previous take's files, then
+    published the result as the current take's video - the wrong video,
+    reported as the right one.
 
     Slice 1 has no settings-editing UI yet (that is Task 11's territory),
     so the only `config.json` in play is the legacy one, expected as a
@@ -298,12 +325,13 @@ def _build_render_request(
     # registry/media chain stays off `avg.api.app`'s own import.
     from avg.pipeline.phases.render import _render_kwargs  # noqa: PLC0415
 
+    render_folder = Path(folder) if folder is not None else Path(project.folder)
     config_path = output_root.parent / "config" / "config.json"
     try:
         settings = load_render_settings(config_path, _total_ram_gb())
     except Exception:
         return RenderRequest(
-            project_folder=project.folder,
+            project_folder=render_folder,
             aspect_ratio=project.aspect_ratio,
             short_edge=project.short_edge,
             **_render_kwargs(channel_settings or {}),
@@ -329,7 +357,7 @@ def _build_render_request(
         "render_opts": settings.render_opts,
     }
     kwargs.update(_render_kwargs(channel_settings or {}))
-    return RenderRequest(project_folder=project.folder, **kwargs)  # type: ignore[arg-type]
+    return RenderRequest(project_folder=render_folder, **kwargs)  # type: ignore[arg-type]
 
 
 class _ConnectionManager:
@@ -410,10 +438,17 @@ def _apply_terminal_event(project: ProjectDoc | None, event: Event) -> None:
     if project is None or isinstance(event, ProgressEvent):
         return
 
-    record = project.phases.get("render")
+    # The phase the event actually names. `RenderFinished`/`RenderCancelled`
+    # carry no phase (only Render emits them, and it is the last one), but
+    # `PhaseFailed` does - and the pipeline emits it for ANY phase. Recording
+    # every failure against `render` marked a run that died at Brief as
+    # "Render: failed", and that record then outlived the failure: resuming
+    # successfully still showed Render failed until the whole take was rerun.
+    key = event.phase if isinstance(event, PhaseFailed) else "render"
+    record = project.phases.get(key)
     if record is None:
-        record = PhaseRecord(name="render")
-        project.phases["render"] = record
+        record = PhaseRecord(name=key)
+        project.phases[key] = record
 
     if isinstance(event, RenderFinished):
         record.status = "done"
@@ -803,6 +838,7 @@ def create_app(
         channel: Any,
         router_config: Any,
         start_from: int,
+        run_project: ProjectDoc | None = None,
     ) -> None:
         """Run the pipeline against `project` on the single job thread.
 
@@ -811,6 +847,15 @@ def create_app(
         and a copy would let them drift on the parts that matter - the run
         log's lifetime, the failure recording, the take's `master_output`
         hand-off, and the `finally` that frees the job slot.
+
+        `run_project` is what the runner works on, when it is not `project`
+        itself. A resume of a take that owns its folder (`storage="own"`)
+        hands in a shadow whose `folder` is that take's folder and whose
+        `phases` IS the take's own dict; every save still writes the real
+        `project`'s `project.json`, which is the only document on disk. This
+        is the same split `avg.api.routes_takes.create_take` already makes,
+        and for the same reason: otherwise a resume wrote into the project
+        root and advanced records belonging to a different take.
 
         The caller has already checked `app.state.jobs.is_running(project.id)`
         and answered 409 for a repeat of the SAME project; this does not
@@ -821,6 +866,7 @@ def create_app(
         `app.state.jobs` (added below) exists to track.
         """
         cancel_token = CancellationToken()
+        target = run_project if run_project is not None else project
 
         # Resolved once, here, rather than inside `_worker`: `channel` is a
         # `model_copy` the route already built (`effective_channel` for a
@@ -913,14 +959,17 @@ def create_app(
                     topic=project.title,
                 )
                 _emit(JobStarted(project_id=project.id, kind="pipeline"))
-                # `project` is the SAME object cached in `app.state.projects`
-                # - `run_pipeline` mutates its `.phases[key]` records in
-                # place (see `avg.pipeline.runner.run`'s own docstring), so
-                # no separate `_apply_terminal_event`-style step is needed
-                # here: a `GET /api/projects` (or this very object) already
-                # reflects each phase's outcome as it happens.
+                # `target` is `project` itself for a fresh run, and a shadow
+                # pointing at the resumed take's own folder otherwise.
+                # `run_pipeline` mutates `target.phases[key]` records in place
+                # (see `avg.pipeline.runner.run`'s own docstring), and that
+                # dict IS the take's (`avg.core.takes.alias_root_take_phases`
+                # for take 1, the reference `routes_takes.create_take` passes
+                # for every other), so a `GET /api/projects` - or this very
+                # object - already reflects each phase's outcome as it
+                # happens, with no separate `_apply_terminal_event` step.
                 for event in run_pipeline(
-                    project,
+                    target,
                     channel=channel,
                     channel_values=channel_values,
                     router=router_config,
@@ -959,6 +1008,12 @@ def create_app(
                 # not a dict, so it is copied across here - a take that
                 # finished a render must own its output path or the take
                 # strip shows a finished take with nothing to play.
+                #
+                # `target` first: a resumed take's render wrote the path onto
+                # the shadow the runner was given, and the real document is
+                # only what lands on disk.
+                if target is not project and target.master_output is not None:
+                    project.master_output = target.master_output
                 take = next((t for t in project.takes if t.id == project.current_take_id), None)
                 if take is not None and project.master_output is not None:
                     take.master_output = project.master_output
@@ -1149,11 +1204,46 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+        # A resume continues the CURRENT TAKE, so it has to run in that take's
+        # own folder and advance THAT take's records. For take 1 (and every
+        # legacy project) that is `project.folder` and `project.phases` -
+        # already the same object, via `alias_root_take_phases` - so the real
+        # document is used as-is. A take that owns its folder (`storage="own"`,
+        # what every re-run gets) is different: the run has to write into
+        # `takes/<id>/` and mutate that take's `phases` dict, or "Continue"
+        # would fill the project root with another take's leftovers and report
+        # progress on records the screen is not showing. This is the same
+        # shadow `routes_takes.create_take` builds, and the same split
+        # `avg.pipeline.runner` documents for `on_phase_change`.
+        current_take = next(
+            (t for t in project.takes if t.id == project.current_take_id), None
+        )
+        run_project: ProjectDoc | None = None
+        if current_take is not None and current_take.storage == "own":
+            # The take's own aspect ratio, when it recorded one: a re-run can
+            # switch video_form, so the project's current value may describe a
+            # different take entirely.
+            ratio = project.aspect_ratio
+            form = current_take.settings_snapshot.get("video_form")
+            if isinstance(form, str) and form:
+                from avg.pipeline.create import derive_aspect_ratio  # noqa: PLC0415
+
+                ratio = derive_aspect_ratio(form)
+            run_project = project.model_copy(
+                update={
+                    "folder": take_root(project, current_take.id),
+                    "phases": current_take.phases,
+                    "master_output": current_take.master_output,
+                    "aspect_ratio": ratio,
+                }
+            )
+
         _start_pipeline_job(
             project,
             channel=channel,
             router_config=router_config,
             start_from=phase.id,
+            run_project=run_project,
         )
         return {"take_id": project.current_take_id, "from_phase": body.from_phase}
 
@@ -1231,10 +1321,18 @@ def create_app(
         # the same setting the pipeline's render phase would have used.
         active_id = channels_config.active_channel_id(app.state.settings_path)
         channel = channels_config.get_channel(active_id, app.state.channels_dir) if active_id else None
+        # The CURRENT TAKE's own folder, not `project.folder`. A project whose
+        # current take is a re-run keeps its images, audio and render plan
+        # under `takes/<id>/`; rendering the project root for such a project
+        # used the previous take's files and then published the result as the
+        # current take's video. Take 1 (and every legacy project) stores at
+        # the project root, so `take_root` answers `project.folder` there.
+        render_folder = _current_take_root(project)
         req = _build_render_request(
             project,
             app.state.output_root,
             channel_settings=(channel.settings if channel else None),
+            folder=render_folder,
         )
 
         def _emit(event: Any) -> None:

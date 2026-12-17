@@ -2,9 +2,19 @@ r"""Thumbnail extraction and caching for the project grid.
 
 Source order per project, per the approved design: a frame pulled from
 `master_output.mp4` at 35% of its duration; if there is no video (a project
-still mid-pipeline), the first image file in the project's `images/` folder;
-if neither exists, no thumbnail at all - the UI shows its own fallback
-rather than a broken `<img>`.
+still mid-pipeline), the first image file in the current take's `images/`
+folder; if neither exists, no thumbnail at all - the UI shows its own
+fallback rather than a broken `<img>`.
+
+**Read through the current take's root.** `take_root`, never `project.folder`
+directly: a re-run take keeps its own `images/` under `takes/<id>/`, so
+looking at the project root for those found an empty folder and reported "no
+images yet" for a video that had eleven of them.
+
+**A cached frame is only good while the file behind it is.** Rendering again
+replaces `master_output.mp4` in place, so a cache keyed on nothing but the
+project id kept serving the old video's frame on the card forever - the one
+place the user looks to tell whether the re-run produced anything better.
 
 Extraction shells out to `ffmpeg`/`ffprobe`, resolved via
 `avg.media.environment` (the bundled binary in a frozen build, PATH in
@@ -28,9 +38,11 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 
 from avg.core.models import ProjectDoc
+from avg.core.takes import take_root
 from avg.media.environment import ffmpeg_exe, ffprobe_exe
 
 logger = logging.getLogger(__name__)
@@ -144,6 +156,41 @@ def _first_image_file(images_dir: Path) -> Path | None:
     return files[0] if files else None
 
 
+def _source_for(project: ProjectDoc) -> tuple[Path | None, bool, str]:
+    """Which file a thumbnail should be pulled from, whether it is a video,
+    and a stamp identifying which version of it.
+
+    `master_output.mp4` first, then the first still in the CURRENT TAKE's
+    `images/`. Through `take_root`, not `project.folder`: a re-run take keeps
+    its own `images/` under `takes/<id>/`, and reading the project root there
+    found an empty folder - "No images yet" on a card whose take held eleven.
+
+    The stamp is `mtime:size`, which is what lets the cache tell a NEW video
+    from the one it already thumbnailed: a re-render replaces
+    `master_output.mp4` in place, so a cache keyed on the project id alone
+    kept showing the previous render's frame on the card, which is exactly the
+    place the user looks to see whether the re-run came out better.
+    """
+    video = Path(project.master_output) if project.master_output is not None else None
+    if video is not None and video.is_file():
+        source, is_video = video, True
+    else:
+        root = (
+            take_root(project, project.current_take_id)
+            if project.current_take_id is not None
+            else Path(project.folder)
+        )
+        source, is_video = _first_image_file(root / "images"), False
+
+    if source is None:
+        return None, False, ""
+    try:
+        stat = source.stat()
+    except OSError:
+        return None, False, ""
+    return source, is_video, f"{source}|{stat.st_mtime_ns}|{stat.st_size}"
+
+
 def _extract_from_image(source: Path, dest: Path) -> bool:
     return _run_ffmpeg_still(
         [
@@ -160,15 +207,27 @@ def _extract_from_image(source: Path, dest: Path) -> bool:
 def thumbnail_for(project: ProjectDoc, cache_dir: Path) -> Path | None:
     """Return a cached thumbnail JPEG for `project`, extracting it if needed.
 
-    Lazy + cached: a project whose thumbnail already exists in `cache_dir`
-    never touches ffmpeg again. Tries `master_output.mp4` first, then the
-    first image in `images/`; returns `None` (never raises) if neither
-    source is usable.
+    Lazy + cached: a project whose thumbnail is already up to date in
+    `cache_dir` never touches ffmpeg again. Up to date means "extracted from
+    the same source file this project points at now" - the stamp is kept in a
+    `.src` sidecar beside the JPEG, so a re-rendered video gets a new frame
+    (see `_source_for`).
+
+    Tries `master_output.mp4` first, then the first image in the current
+    take's `images/`; returns `None` (never raises) if neither source is
+    usable.
     """
     cache_dir = Path(cache_dir)
+    source, is_video, stamp = _source_for(project)
+    if source is None:
+        return None
+
     cached = cache_dir / f"{project.id}.jpg"
+    stamp_path = cache_dir / f"{project.id}.src"
     if cached.is_file() and cached.stat().st_size > 0:
-        return cached
+        with suppress(OSError):
+            if stamp_path.is_file() and stamp_path.read_text(encoding="utf-8") == stamp:
+                return cached
 
     try:
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -179,13 +238,7 @@ def thumbnail_for(project: ProjectDoc, cache_dir: Path) -> Path | None:
     tmp = cache_dir / f".{project.id}.tmp.jpg"
     ok = False
     try:
-        if project.master_output is not None and Path(project.master_output).is_file():
-            ok = _extract_video_frame(Path(project.master_output), tmp)
-
-        if not ok:
-            source = _first_image_file(project.folder / "images")
-            if source is not None:
-                ok = _extract_from_image(source, tmp)
+        ok = _extract_video_frame(source, tmp) if is_video else _extract_from_image(source, tmp)
     except Exception:
         # Belt and suspenders around the two branches above: nothing in this
         # function may ever propagate to the HTTP route serving it.
@@ -202,5 +255,10 @@ def thumbnail_for(project: ProjectDoc, cache_dir: Path) -> Path | None:
         logger.exception("failed to move extracted thumbnail into cache for project %s", project.id)
         tmp.unlink(missing_ok=True)
         return None
+
+    # Written AFTER the JPEG lands, so a crash in between can only make the
+    # next request re-extract - never claim a stale frame is current.
+    with suppress(OSError):
+        stamp_path.write_text(stamp, encoding="utf-8")
 
     return cached

@@ -336,6 +336,10 @@ export default function App() {
     const live = projects.map((p) => applyLiveState(p, events));
     if (screen.name === "project") {
       const project = live.find((p) => p.id === screen.id);
+      // `Studio`'s header back arrow renders only when `onBack` is passed,
+      // and this never passed it - so the one documented way back out of a
+      // project, without a relic of the card that opened it, was simply never
+      // on screen.
       content = project ? (
         <Studio
           project={project}
@@ -348,6 +352,7 @@ export default function App() {
           startError={startError}
           onStartRender={() => startRender(project.id)}
           onCancel={() => cancelRender(project.id)}
+          onBack={() => setScreen({ name: "home" })}
         />
       ) : (
         <div className="home">

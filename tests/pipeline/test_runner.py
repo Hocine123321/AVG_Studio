@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from avg.config.channels import Channel
-from avg.core.errors import AvgError, ErrorKind
+from avg.core.errors import AvgError, ErrorKind, PhaseCancelled
 from avg.core.events import ActivityEvent, CompositeFinished, PhaseFailed, PhaseFinished, PhaseStarted, PipelineCancelled, PipelineFinished, ProgressEvent, RenderFinished
 from avg.core.models import ProjectDoc
 from avg.core.settings_schema import resolve_channel_settings
@@ -525,6 +525,29 @@ def test_cancellation_set_before_the_run_starts_runs_nothing():
     cancelled = [e for e in events if isinstance(e, PipelineCancelled)]
     assert len(cancelled) == 1
     assert cancelled[0].phase == "brief"
+
+
+def test_a_phase_that_notices_the_cancel_is_a_cancellation_not_a_failure():
+    """The other half of the same contract: a long phase (Render) notices the
+    token ITSELF and raises `PhaseCancelled`, because waiting for the next
+    phase boundary would keep ffmpeg running for minutes after the user
+    pressed Cancel. The runner must report that exactly like a cancel between
+    phases - `PipelineCancelled`, the record back to pending, nothing in the
+    error stream - and not as a red failed phase."""
+    project = _project()
+    phases = _phases()
+    phases[7].fail_with = PhaseCancelled("render cancelled")
+
+    events = list(run(project, channel=_channel(), channel_values=_CHANNEL_VALUES, phases=phases))
+
+    assert project.phases["render"].status == "pending"
+    assert project.phases["render"].error is None
+    assert project.phases["render"].duration_ms is None
+    cancelled = [e for e in events if isinstance(e, PipelineCancelled)]
+    assert len(cancelled) == 1 and cancelled[0].phase == "render"
+    assert not any(isinstance(e, PhaseFailed) for e in events)
+    terminal = [e for e in events if isinstance(e, ActivityEvent) and e.state != "running"]
+    assert len(terminal) == 1 and terminal[0].state == "cancelled"
 
 
 # ── PhaseContext / emit wiring ─────────────────────────────────────────────

@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from avg.core.errors import AvgError, ErrorKind, report_degradation
+from avg.core.errors import AvgError, PhaseCancelled, report_degradation
 from avg.core.events import (
     CompositeFinished,
     PhaseFailed,
@@ -254,7 +254,13 @@ class RenderPhase:
                 ctx.emit(event)
             elif isinstance(event, RenderCancelled):
                 ctx.emit(event)
-                raise AvgError(ErrorKind.bug, "render cancelled")
+                # `PhaseCancelled`, not `AvgError(ErrorKind.bug, ...)`: the
+                # user asked for this stop, and filing it as a bug put a red
+                # "failed" row and an error-panel entry on a render that was
+                # doing exactly what it was told. The runner turns this into
+                # `PipelineCancelled`, the same event a cancel noticed between
+                # phases already produces.
+                raise PhaseCancelled("render cancelled")
             elif isinstance(event, PhaseFailed):
                 ctx.emit(event)
                 raise AvgError(event.kind, event.message, event.detail)

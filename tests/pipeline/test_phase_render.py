@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import pytest
 
 import avg.pipeline.phases.render as render_mod
-from avg.core.errors import AvgError, ErrorKind
+from avg.core.errors import AvgError, ErrorKind, PhaseCancelled
 from avg.core.events import (
     CompositeFinished,
     PhaseFailed,
@@ -133,6 +133,9 @@ def test_cancelling_the_pipeline_reaches_the_render_child(tmp_path, monkeypatch)
     would feel broken, so the token is checked per event and forwarded to the
     engine. Without the forward, ffmpeg keeps burning CPU after the user
     asked it to stop.
+
+    `PhaseCancelled`, not `AvgError`: a user's own stop is not a failure, and
+    the runner reports it as `PipelineCancelled` rather than a red phase.
     """
     token = CancellationToken()
     engines: list[_Engine] = []
@@ -151,7 +154,7 @@ def test_cancelling_the_pipeline_reaches_the_render_child(tmp_path, monkeypatch)
     monkeypatch.setattr(render_mod, "MediaEngine", make_engine)
     ctx, _ = _ctx(tmp_path, token)
 
-    with pytest.raises(AvgError):
+    with pytest.raises(PhaseCancelled):
         render_mod.RenderPhase().run(ctx)
 
     assert engines[0].cancelled, "cancelling the pipeline did not cancel the render child"
@@ -482,7 +485,7 @@ def test_a_cancelled_render_still_releases_the_lease(tmp_path, monkeypatch):
     ctx, _ = _ctx(tmp_path)
     ctx.render_lease = lease
 
-    with pytest.raises(AvgError):
+    with pytest.raises(PhaseCancelled):
         render_mod.RenderPhase().run(ctx)
 
     assert not lease.locked(), "the lease survived a cancelled render"

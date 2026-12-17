@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from avg.config.channels import Channel
-from avg.core.errors import AvgError, ErrorKind
+from avg.core.errors import AvgError, ErrorKind, PhaseCancelled
 from avg.core.events import (
     ActivityEvent,
     PhaseFailed,
@@ -130,21 +130,26 @@ def run(
     task's own report for the alternative considered and rejected.
 
     Stops the run - without raising - the first time:
-      - a phase raises (an `AvgError` or anything else): that phase's record
-        is marked `'failed'` with the error message, a `PhaseFailed` event is
-        yielded, and the generator returns. Every phase's record BEFORE
-        `start_from` is untouched, so the project stays valid and resumable
-        from exactly where it stopped (this task's invariant #5). Records
-        from `start_from` onward do not get this guarantee: the sweep above
-        (`only is None`) already reset any of them that were `'done'` back to
-        `'pending'` before the loop below ever ran, precisely because their
-        output belongs to the run being replaced - see that block's own
-        comment.
+      - a phase raises `PhaseCancelled` (the user pressed Cancel while it was
+        running): the record goes back to `'pending'`, a `PipelineCancelled`
+        naming that phase is yielded, and the generator returns. Not a
+        failure - nothing went wrong and the phase's output is simply absent.
+      - a phase raises anything else (an `AvgError` or a plain exception):
+        that phase's record is marked `'failed'` with the error message, a
+        `PhaseFailed` event is yielded, and the generator returns. Every
+        phase's record BEFORE `start_from` is untouched, so the project stays
+        valid and resumable from exactly where it stopped (this task's
+        invariant #5). Records from `start_from` onward do not get this
+        guarantee: the sweep above (`only is None`) already reset any of them
+        that were `'done'` back to `'pending'` before the loop below ever
+        ran, precisely because their output belongs to the run being
+        replaced - see that block's own comment.
       - `cancel_token.cancelled` is true when about to start the next phase:
         a `PipelineCancelled` event is yielded (naming the phase that would
         have run next) and the generator returns. Cancellation is checked
-        BETWEEN phases only - a phase already running is expected to finish
-        or fail on its own, matching `CancellationToken`'s own contract.
+        BETWEEN phases only - a phase already running is expected to notice
+        the token itself and raise `PhaseCancelled`, matching
+        `CancellationToken`'s own contract.
 
     Consumed like `MediaEngine.render()`: iterate it to completion (a `for`
     loop that doesn't break early) so every phase attempted actually gets to
@@ -253,6 +258,27 @@ def run(
         t0 = time.monotonic()
         try:
             phase.run(ctx)
+        except PhaseCancelled:
+            # The user stopped a phase already under way (only Render can -
+            # it is the one phase long enough to watch). Reported exactly like
+            # a cancel noticed between phases: a `PipelineCancelled` naming
+            # this phase, the record back to `pending` rather than `failed`,
+            # and the same sticky "Cancelled" activity row. Filing it as a
+            # failure was the old behaviour, and it put a red row and an
+            # error-panel entry on work the user had simply stopped.
+            record.status = "pending"
+            record.started = None
+            record.finished = None
+            record.duration_ms = None
+            record.error = None
+            if on_phase_change is not None:
+                on_phase_change()
+            yield from buffered
+            yield PipelineCancelled(project_id=project.id, phase=phase.key)
+            yield ActivityEvent(
+                activity_id=activity_id, label="Cancelled", state="cancelled", sticky=True
+            )
+            return
         except AvgError as exc:
             _mark_failed(record, t0, exc.message)
             if on_phase_change is not None:

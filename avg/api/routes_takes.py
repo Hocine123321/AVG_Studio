@@ -386,6 +386,11 @@ def _sync_current_take(project: ProjectDoc, take: Take) -> None:
     """
     project.current_take_id = take.id
     project.master_output = take.master_output
+    # Same reasoning, same copy: `visual_seed` is the CURRENT take's own lock,
+    # copied onto the project when a take finishes (`create_take`'s worker).
+    # Left behind here, selecting another take (or deleting the one that owned
+    # the lock) kept every later re-run reusing the previous take's seed.
+    project.visual_seed = take.visual_seed
     if "aspect_ratio" in take.settings_snapshot:
         # A take snapshotted before Slice 19 still carries its own stored
         # ratio - that value is what actually rendered for it, and must
