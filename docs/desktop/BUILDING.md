@@ -15,6 +15,27 @@ Each OS builds its own: the Python server is frozen with PyInstaller
 (`.github/workflows/desktop.yml`) runs the matrix and, on a `v*` tag, attaches
 the installers to a GitHub release.
 
+## Releasing
+
+    git tag v0.2.0 && git push origin v0.2.0
+
+`.github/workflows/release.yml` then builds both OSes (it reuses `desktop.yml`,
+stamping the tag's version on the installers), runs every test and smoke test,
+and only if all pass publishes a GitHub release whose assets are **separate
+files**, one per choice - a person needs exactly one:
+
+| File | For |
+|---|---|
+| `AVG-Studio-Setup-<v>.exe` | Windows |
+| `AVG-Studio-<v>-x86_64.AppImage` | any Linux, no install |
+| `avg-studio_<v>_amd64.deb` | Debian / Ubuntu / Mint |
+| `SHA256SUMS.txt` | verifying a download |
+
+A tag with a suffix (`v0.2.0-rc.1`) is published as a prerelease. CI runs also
+upload each installer as its own artifact (never a zip holding several).
+Pushing a change to `release.yml` on a development branch runs a **dry run**:
+everything except the publish step, reporting the assets it would attach.
+
 ## Layout of the packaged app
 
     <install>/AVG Studio[.exe]        Electron (desktop/src/main.ts)
