@@ -57,7 +57,7 @@ datas = []
 # build (see `avg.media.child`'s fallback message), so a missing one is not an
 # error - but an installed one still needs its `.dist-info`, because it reads
 # its own version through importlib.metadata at import time.
-for dist in ("imageio", "imageio_ffmpeg", "moviepy", "numpy", "Pillow"):
+for dist in ("imageio", "imageio_ffmpeg", "moviepy", "numpy", "Pillow", "mcp", "opentelemetry-api", "PyJWT", "jsonschema"):
     try:
         datas += copy_metadata(dist)
     except PackageNotFoundError:
@@ -76,6 +76,12 @@ hiddenimports += collect_submodules("websockets")
 # line of every render (see the `media` extra in pyproject.toml). Its own
 # submodules are loaded by name, so list them rather than trust analysis.
 hiddenimports += collect_submodules("moviepy")
+# The agent (MCP) endpoint. The SDK loads a lot by name (transports, auth,
+# schema validation), and opentelemetry discovers its context through entry
+# points, which need their metadata bundled.
+# `mcp.cli` is the SDK's developer CLI; it needs `typer` and exits when absent.
+hiddenimports += collect_submodules("mcp", filter=lambda name: not name.startswith("mcp.cli"))
+hiddenimports += ["jwt", "sse_starlette", "multipart"]
 
 a = Analysis(
     [str(REPO_ROOT / "avg" / "server.py")],

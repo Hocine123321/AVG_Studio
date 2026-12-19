@@ -121,7 +121,9 @@ class Agent:
 class _Record:
     agent: Agent
     token_hash: str
-    _last_flush: float = field(default=0.0, repr=False)
+    # -inf = "never written", so the first use is always recorded. (0.0 would
+    # compare against machine uptime and silently skip the write on a fresh boot.)
+    _last_flush: float = field(default=float("-inf"), repr=False)
 
 
 def _validate_scopes(scopes: Any) -> list[str]:
@@ -155,11 +157,38 @@ class AgentStore:
         self._lock = threading.RLock()
         self._records: dict[str, _Record] = {}
         self._by_hash: dict[str, str] = {}
+        self._loaded_key: tuple[int, int] | None = None
         self._load()
 
     # -- persistence ---------------------------------------------------------
 
+    def _stat_key(self) -> tuple[int, int] | None:
+        try:
+            st = self.path.stat()
+        except OSError:
+            return None
+        return (st.st_mtime_ns, st.st_size)
+
+    def _refresh_if_changed(self) -> None:
+        """Pick up changes another process made to the file (the `mcp agent ...` CLI).
+
+        The running app and the CLI share this one file. Without this, an agent
+        created in a terminal would be refused until the app restarted - and,
+        far worse, **a revocation made in a terminal would not bite a running
+        server.** Called (under the lock) before every read and every write; a
+        write rewrites the whole file, so refreshing first is also what stops
+        the app erasing an agent the CLI added since the app last looked.
+        Two processes writing in the same instant can still race; writes are
+        rare and atomic, so a lost update needs both to land within
+        milliseconds, and the loser is a "last used" timestamp or a retry.
+        """
+        if self._stat_key() != self._loaded_key:
+            self._records.clear()
+            self._by_hash.clear()
+            self._load()
+
     def _load(self) -> None:
+        self._loaded_key = self._stat_key()
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -182,6 +211,7 @@ class AgentStore:
             "agents": [{**asdict(r.agent), "token_hash": r.token_hash} for r in self._records.values()],
         }
         _atomic_write(self.path, json.dumps(payload, indent=2), private=True)
+        self._loaded_key = self._stat_key()  # our own write is not "a change by someone else"
 
     # -- management ----------------------------------------------------------
 
@@ -196,6 +226,7 @@ class AgentStore:
         valid_budgets = _validate_budgets(budgets)
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         with self._lock:
+            self._refresh_if_changed()
             agent = Agent(
                 id="ag_" + secrets.token_hex(4), name=name, scopes=valid_scopes, budgets=valid_budgets, created_at=_now()
             )
@@ -207,15 +238,18 @@ class AgentStore:
 
     def list(self) -> list[Agent]:
         with self._lock:
+            self._refresh_if_changed()
             return [r.agent for r in self._records.values()]
 
     def get(self, agent_id: str) -> Agent | None:
         with self._lock:
+            self._refresh_if_changed()
             record = self._records.get(agent_id)
             return record.agent if record else None
 
     def revoke(self, agent_id: str) -> bool:
         with self._lock:
+            self._refresh_if_changed()
             record = self._records.get(agent_id)
             if record is None or not record.agent.active:
                 return False
@@ -225,6 +259,7 @@ class AgentStore:
 
     def update(self, agent_id: str, *, scopes: list[str] | None = None, budgets: dict[str, int] | None = None) -> Agent:
         with self._lock:
+            self._refresh_if_changed()
             record = self._records.get(agent_id)
             if record is None:
                 raise AgentError(f"no such agent {agent_id!r}")
@@ -243,6 +278,7 @@ class AgentStore:
             return None
         digest = hash_token(token)
         with self._lock:
+            self._refresh_if_changed()
             agent_id = self._by_hash.get(digest)
             record = self._records.get(agent_id) if agent_id else None
             # Dict lookup by digest is not a timing leak of the token (the

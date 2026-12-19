@@ -163,6 +163,36 @@ SETTINGS: list[SettingSpec] = [
         invalidates=None,
     ),
     SettingSpec(
+        id="mcp_enabled",
+        group="app",
+        label="Let AI agents connect",
+        help=(
+            "Opens a local endpoint (this computer only, never the network) that AI agents "
+            "you set up can use to operate the studio. Nothing can connect without a "
+            "credential you create for it, and each credential has its own permissions and "
+            "daily limits. Read by `avg/mcp/server.py`; takes effect the next time the app starts."
+        ),
+        type="bool",
+        default=True,
+        scope="app",
+        invalidates=None,
+    ),
+    SettingSpec(
+        id="mcp_port",
+        group="app",
+        label="Agent connection port",
+        help=(
+            "The port agents connect to (on this computer only). It stays the same between "
+            "runs so you can put it in an agent's configuration once. Change it only if "
+            "something else is already using it - the app says when the port was busy. "
+            "Read by `avg/mcp/server.py`; takes effect the next time the app starts."
+        ),
+        type="int",
+        default=8757,
+        scope="app",
+        invalidates=None,
+    ),
+    SettingSpec(
         id="max_parallel_jobs",
         group="app",
         label="Videos at once",

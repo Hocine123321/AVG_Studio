@@ -67,13 +67,15 @@ def test_the_whole_catalogue_is_present_and_uniquely_identified():
     `resilience_quota_cooldown_hours`, and 79 after Slice 32 sub-slice 2
     added the `images` group's `visuals_seed_lock` and
     `visuals_gemini_reference_lock`, and 80 after Slice 32 sub-slice 3
-    added the `captions` group's `captions_timing_source`. The
+    added the `captions` group's `captions_timing_source`, and 82 after
+    the agent endpoint added the `app` group's `mcp_enabled` and
+    `mcp_port`. The
     count is kept as a
     deliberate tripwire on accidental additions or losses; the uniqueness
     check is what actually matters, since `BY_ID` would silently swallow a
     duplicated id.
     """
-    assert len(SETTINGS) == 80
+    assert len(SETTINGS) == 82
     assert len({s.id for s in SETTINGS}) == len(SETTINGS)
 
 

@@ -14,6 +14,8 @@ import { createInterface } from "node:readline";
 export interface ServerInfo {
   port: number;
   token: string;
+  /** Fixed port of the agent (MCP) endpoint, or null when it is off or its port was busy. */
+  mcp_port?: number | null;
 }
 
 const READY = "AVG_READY ";

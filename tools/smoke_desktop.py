@@ -8,6 +8,7 @@ unpackaged). This runs after `tools/build_desktop.py`, on the OS that built:
     python tools/smoke_desktop.py server   # dist/avg-server: handshake, API, health, clean exit
     python tools/smoke_desktop.py app      # release/*-unpacked: window loads our server, no orphan after a hard kill
     python tools/smoke_desktop.py render   # dist/avg-server renders a real project into a valid video (QA-checked)
+    python tools/smoke_desktop.py mcp      # dist/avg-server: create an agent, connect, call a tool, revoke it live
 
 Config/library paths are redirected to a temp dir (`XDG_*` win on every OS -
 see avg/config/platform_paths.py), so nothing touches the real profile.
@@ -17,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -292,6 +294,103 @@ def smoke_render() -> None:
         print("render OK:", TIMINGS[-1])
 
 
+def smoke_mcp() -> None:
+    """The PACKAGED server's agent endpoint, through a whole agent lifecycle.
+
+    Uses the frozen binary for everything it would do in real life - mint the
+    credential with its CLI, serve the endpoint, accept the revocation made by
+    a second process - and a real MCP client (from source) as the agent.
+    """
+    import asyncio  # noqa: PLC0415
+
+    binary = ROOT / "dist" / "avg-server" / f"avg-server{EXE}"
+    if not binary.is_file():
+        fail(f"{binary} not found - run tools/build_desktop.py first")
+    sys.path.insert(0, str(ROOT))
+    from mcp import ClientSession  # noqa: PLC0415
+    from mcp.client.streamable_http import streamable_http_client  # noqa: PLC0415
+    from mcp.shared._httpx_utils import create_mcp_http_client  # noqa: PLC0415
+
+    from avg.config.settings import SettingsDoc, save_settings  # noqa: PLC0415
+
+    env = isolated_env()
+    with socket.socket() as s:  # a free port, so a busy 8757 on a dev machine cannot fail the test
+        s.bind(("127.0.0.1", 0))
+        mcp_port = s.getsockname()[1]
+    os.environ.update({k: env[k] for k in env if k.startswith("XDG_") or k == "AVG_OUTPUT_ROOT"})
+    save_settings(SettingsDoc(values={"mcp_port": mcp_port}))
+
+    def cli(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([str(binary), "mcp", *args], capture_output=True, text=True, env=env, timeout=60, check=False)
+
+    made = cli("--json", "agent", "create", "smoke", "--scopes", "read")
+    if made.returncode != 0:
+        fail(f"packaged CLI could not create an agent: {made.stderr[-400:] or made.stdout[-400:]}")
+    created = json.loads(made.stdout)
+    token = created["token"]
+
+    argv = [str(binary), "--parent-pid", str(os.getpid())] if WIN else [str(binary)]
+    proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL if WIN else subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, env=env)
+    try:
+        line = proc.stdout.readline().strip()  # type: ignore[union-attr]
+        if not line.startswith("AVG_READY "):
+            fail(f"no handshake; got {line!r}")
+        info = json.loads(line.split(" ", 1)[1])
+        if info.get("mcp_port") != mcp_port:
+            fail(f"the agent endpoint did not come up on port {mcp_port}: handshake says {info.get('mcp_port')!r}")
+        url = f"http://127.0.0.1:{mcp_port}/mcp"
+        TIMINGS.append(f"agent endpoint up on {mcp_port}")
+
+        async def as_agent() -> dict:
+            client = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
+            async with streamable_http_client(url, http_client=client) as streams:
+                async with ClientSession(streams[0], streams[1]) as session:
+                    await session.initialize()
+                    tools = [t.name for t in (await session.list_tools()).tools]
+                    result = await session.call_tool("get_capabilities", {})
+                    return {"tools": tools, "is_error": result.is_error, "text": result.content[0].text if result.content else ""}
+
+        seen = asyncio.run(as_agent())
+        if seen["is_error"] or "get_phase_catalog" not in seen["tools"]:
+            fail(f"agent could not use the packaged endpoint: {seen}")
+        caps = json.loads(seen["text"])
+        if caps["you"]["name"] != "smoke" or caps["phases"][-1] != "render":
+            fail(f"unexpected capabilities: {caps}")
+        TIMINGS.append(f"agent called get_capabilities ({len(seen['tools'])} tools)")
+
+        def post(tok: str | None):
+            import urllib.error  # noqa: PLC0415
+
+            headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+            if tok:
+                headers["Authorization"] = f"Bearer {tok}"
+            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "s", "version": "0"}}}).encode()
+            try:
+                return urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers), timeout=10).status
+            except urllib.error.HTTPError as exc:
+                return exc.code
+
+        if post(None) != 401 or post("avg_wrong") != 401:
+            fail("the packaged endpoint accepted a missing or wrong credential")
+        if post(token) != 200:
+            fail("the valid credential was refused before revocation")
+        if cli("agent", "revoke", created["id"]).returncode != 0:
+            fail("packaged CLI could not revoke the agent")
+        if post(token) != 401:
+            fail("a revocation made by a second process did NOT cut off the running packaged server")
+        TIMINGS.append("revocation from a second process took effect on the live server")
+        print("mcp OK:", "; ".join(TIMINGS[-3:]))
+    finally:
+        if proc.poll() is None:
+            proc.terminate() if WIN else (proc.stdin.close() if proc.stdin else None)  # type: ignore[union-attr]
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+
 def _annotate(level: str, mode: str, msg: str) -> None:
     if os.environ.get("GITHUB_ACTIONS"):
         flat = msg.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
@@ -299,11 +398,11 @@ def _annotate(level: str, mode: str, msg: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("server", "app", "render"):
+    if len(sys.argv) != 2 or sys.argv[1] not in ("server", "app", "render", "mcp"):
         raise SystemExit(__doc__)
     mode = sys.argv[1]
     try:
-        {"server": smoke_server, "app": smoke_app, "render": smoke_render}[mode]()
+        {"server": smoke_server, "app": smoke_app, "render": smoke_render, "mcp": smoke_mcp}[mode]()
     except SystemExit:
         raise  # fail() already reported
     except BaseException:

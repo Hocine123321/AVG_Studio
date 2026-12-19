@@ -93,7 +93,34 @@ def _watch_parent_process(pid: int, on_exit: threading.Event) -> None:
     on_exit.set()
 
 
+def _start_agent_endpoint(api_port: int, session_token: str):  # noqa: ANN202 - McpListener | None
+    """Bring up the agent (MCP) endpoint, or say nothing and carry on.
+
+    It is an optional extra: a busy port, a missing dependency or a bad setting
+    must never stop the app itself from starting, so every failure here is
+    swallowed into "no agent endpoint this run" (the listener logs why).
+    """
+    try:
+        from avg.config.settings import load_settings  # noqa: PLC0415
+        from avg.mcp.server import McpListener, listen_settings, make_deps  # noqa: PLC0415
+
+        enabled, mcp_port = listen_settings(load_settings().values)
+        if not enabled:
+            return None
+        listener = McpListener(make_deps(api_port, session_token), mcp_port)
+        return listener if listener.start() else None
+    except Exception:  # noqa: BLE001 - see docstring
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == "mcp":
+        from avg.mcp.cli import main as mcp_main  # noqa: PLC0415
+
+        return mcp_main(argv[1:])
+
     parser = argparse.ArgumentParser(prog="avg-server", description=__doc__)
     parser.add_argument(
         "--port", type=int, default=0, help="TCP port; 0 (default) picks a free one"
@@ -171,7 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         _emit(ERROR_PREFIX, {"message": str(exc) or type(exc).__name__})
         return 1
 
-    _emit(READY_PREFIX, {"port": port, "token": token})
+    mcp_listener = _start_agent_endpoint(port, token)
+    _emit(READY_PREFIX, {"port": port, "token": token, "mcp_port": mcp_listener.port if mcp_listener else None})
 
     def _warm_component_cache() -> None:
         # Best-effort: never worth surfacing.
@@ -216,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
             watcher.start()
 
     stop.wait()
+    if mcp_listener is not None:
+        mcp_listener.stop()
     server.should_exit = True
     thread.join(timeout=5)
     return 0

@@ -114,6 +114,12 @@ jobs:
       - name: Smoke test - frozen render
         run: python tools/smoke_desktop.py render
 
+      # An agent's whole lifecycle against the PACKAGED server: mint a
+      # credential with its CLI, connect over HTTP, call a tool, then revoke
+      # from a second process and confirm the live server refuses it.
+      - name: Smoke test - frozen agent endpoint
+        run: python tools/smoke_desktop.py mcp
+
       # One artifact per installer, never a zip holding several: someone who
       # needs the AppImage should not have to download the deb with it.
       # (Installers are already compressed, so skip a pointless second pass.)

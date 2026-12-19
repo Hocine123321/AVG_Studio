@@ -179,3 +179,41 @@ def test_usage_survives_a_restart(tmp_path):
 def test_negative_consumption_is_refused(tmp_path):
     with pytest.raises(AgentError):
         UsageLedger(tmp_path / "u.json").consume("ag_1", "images", -5, limit=60)
+
+
+# ── two processes, one file: the CLI and the running app ──────────────────
+
+
+def test_an_agent_made_elsewhere_is_accepted_without_a_restart(tmp_path):
+    """`avg-server mcp agent create` runs in another process while the app is up."""
+    running_app = AgentStore(tmp_path / "agents.json")
+    _, token = AgentStore(tmp_path / "agents.json").create("made-by-cli")  # the CLI
+    assert running_app.authenticate(token) is not None
+
+
+def test_a_revocation_made_elsewhere_cuts_off_the_running_app_at_once(tmp_path):
+    """The security-critical direction: 'revoke' in a terminal must bite a live server."""
+    cli = AgentStore(tmp_path / "agents.json")
+    agent, token = cli.create("a")
+    running_app = AgentStore(tmp_path / "agents.json")
+    assert running_app.authenticate(token) is not None
+    cli.revoke(agent.id)
+    assert running_app.authenticate(token) is None
+    assert running_app.get(agent.id).active is False
+
+
+def test_the_running_app_does_not_overwrite_an_agent_made_elsewhere(tmp_path):
+    """The app rewrites the file to record last_used; it must not erase what the CLI added since."""
+    running_app = AgentStore(tmp_path / "agents.json")
+    _, first = running_app.create("first")
+    _, second = AgentStore(tmp_path / "agents.json").create("second")  # created by the CLI meanwhile
+    running_app.authenticate(first)  # triggers the app's own write
+    reread = AgentStore(tmp_path / "agents.json")
+    assert reread.authenticate(second) is not None and reread.authenticate(first) is not None
+
+
+def test_deleting_the_file_fails_closed_on_a_running_app(tmp_path):
+    app = AgentStore(tmp_path / "agents.json")
+    _, token = app.create("a")
+    (tmp_path / "agents.json").unlink()
+    assert app.authenticate(token) is None
